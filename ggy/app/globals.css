@@ -183,6 +183,14 @@ html.lenis body {
 .lenis:not(.lenis-autoToggle).lenis-stopped {
   overflow: clip;
 }
+/* Nested scroll areas keep their own scroll, and an embedded film never
+   catches the wheel mid-glide (it would stall the page under the pointer). */
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-scrolling iframe {
+  pointer-events: none;
+}
 
 @layer base {
   html {
@@ -3508,7 +3516,7 @@ html:not(.js-motion) .itin-bead {
   transition: color 900ms var(--ease);
 }
 .journey-comp[data-reached] .journey-num {
-  color: rgb(205 31 54 / 0.55);
+  color: #8e1424;
 }
 /* The station: a glass ring on the card's edge that fills when reached. */
 .journey-node {
@@ -3574,7 +3582,7 @@ html:not(.js-motion) .itin-bead {
     fill: rgb(205 31 54 / 0.28);
   }
   .journey .journey-num {
-    color: rgb(205 31 54 / 0.55);
+    color: #8e1424;
   }
 }
 .journey-name {
@@ -4117,7 +4125,7 @@ html:not(.js-motion) .itin-bead {
   height: 100%;
   overflow: hidden;
   pointer-events: none;
-  color: rgb(205 31 54 / 0.11);
+  color: #8e1424;
 }
 .contours path {
   fill: none;

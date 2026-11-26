@@ -51,29 +51,66 @@ export const keyVisits: { name: string; text: string | null; photo: Pic; fit?: "
 ];
 
 /* ------------------------------------------------------------------ */
-/* Takeaways from the Yatra                                             */
+/* Interact & Learn: the people side of the Yatra.                      */
+/* Replaces "Guided Discovery". Every line is the brochure's own: p.10  */
+/* (the programme) and p.3 (the takeaways), and p.7 for the peers.      */
 /* ------------------------------------------------------------------ */
 
-export const takeaways27: { name: string; text: string; photo: Pic }[] = [
+export const interactLearn: { name: string; who: string; text: string; src: string; photo: Pic }[] = [
   {
-    name: "Guided Discovery",
-    text: "Explore culture, people, and governance while working on your inner self.",
-    photo: { src: `${IMG}/brochure/field-visit.jpg`, alt: "Delegates gathered under a spreading banyan tree on a field visit.", width: 1800, height: 1346 },
-  },
-  {
-    name: "Role Model Interactions",
-    text: "Learn from the best minds behind impactful governance projects.",
+    name: "Policy architects",
+    who: "Policymakers and grassroots workers",
+    text: "Interaction with the best performing policymakers & grassroots workers.",
+    src: "Brochure, p.10",
     photo: { src: `${IMG}/brochure/interaction-with-policy-architects.jpg`, alt: "Delegates seated around a long table in a panelled hall, in conversation with officials.", width: 1800, height: 1013 },
   },
   {
-    name: "Impact Legacy",
-    text: "Join an exclusive network of 350+ alumni for lifelong learning, and gain access to city meetups, networking dinners, online discussions, and exclusive annual retreats.",
-    photo: { src: `${IMG}/brochure/ggy-1.jpg`, alt: "A large cohort of delegates in yellow scarves, posing together.", width: 1800, height: 642 },
+    name: "Role models",
+    who: "The minds behind governance projects",
+    text: "Learn from the best minds behind impactful governance projects.",
+    src: "Brochure, p.3",
+    photo: { src: `${IMG}/brochure/conference.jpg`, alt: "Delegates around a conference table in a session room.", width: 1800, height: 1350 },
   },
   {
-    name: "Career Mentorship",
+    name: "Grassroots leaders",
+    who: "Bharat, from the ground up",
+    text: "Deepen your understanding of Bharat through insights from grassroots leaders.",
+    src: "Brochure, p.3",
+    photo: { src: `${IMG}/brochure/ggy-4.jpg`, alt: "Delegates seated on a lawn, listening to a speaker under the trees.", width: 1800, height: 1078 },
+  },
+  {
+    name: "Mentors",
+    who: "Leading policy professionals",
     text: "Shape your career with guidance from leading policy professionals.",
+    src: "Brochure, p.3",
     photo: { src: `${IMG}/brochure/shantanu-gupta-5.jpg`, alt: "Shantanu Gupta, Yatra leader, speaking to delegates in a lecture hall.", width: 1800, height: 1199 },
+  },
+  {
+    name: "Fellow delegates",
+    who: "The cohort you travel with",
+    text: "Ask questions and interact with the site and its environment. Discuss, chat and reflect with your peers.",
+    src: "Brochure, p.7",
+    photo: { src: `${IMG}/brochure/ggy-1.jpg`, alt: "A large cohort of delegates in yellow scarves, posing together.", width: 1800, height: 642 },
+  },
+];
+
+/* ------------------------------------------------------------------ */
+/* Field Visits & Project Experience: the doing side of the Yatra.      */
+/* The parts of the programme on brochure p.10 (Conferences removed),  */
+/* with Case Studies in the fuller words of p.3, and the certificate    */
+/* from the GGY'27 brief.                                               */
+/* ------------------------------------------------------------------ */
+
+export const fieldWork: { name: string; text: string | null; note?: "workshops"; photo: Pic }[] = [
+  {
+    name: "Field Visit",
+    text: "Live exposure to last-mile governance institutions and interaction with stakeholders.",
+    photo: { src: `${IMG}/brochure/field-visit.jpg`, alt: "Delegates gathered under a spreading banyan tree on a field visit.", width: 1800, height: 1346 },
+  },
+  {
+    name: "Project Experience",
+    text: "Learning opportunities for knowing the intricacies of governance from pioneers.",
+    photo: { src: `${IMG}/brochure/project-experience.jpg`, alt: "Delegates around a long table in a government meeting room.", width: 1800, height: 1197 },
   },
   {
     name: "Case Studies",
@@ -81,29 +118,22 @@ export const takeaways27: { name: string; text: string; photo: Pic }[] = [
     photo: { src: `${IMG}/brochure/case-study.jpg`, alt: "Delegates talking with a woman at a village workshop during a case study.", width: 1800, height: 1350 },
   },
   {
-    name: "Bharat Insights",
-    text: "Deepen your understanding of Bharat through insights from grassroots leaders.",
-    photo: { src: `${IMG}/brochure/ggy-4.jpg`, alt: "Delegates seated on a lawn, listening to a speaker under the trees.", width: 1800, height: 1078 },
-  },
-  {
-    name: "GGY Certification",
-    text: "A “Certificate of Completion” will be awarded to all delegates upon successfully completing the entire yatra and submitting the required case study projects and assignments issued by Rishihood University.",
-    photo: { src: `${IMG}/brochure/conference.jpg`, alt: "Delegates around a conference table in a session room.", width: 1800, height: 1350 },
+    name: "Workshops",
+    text: null,
+    note: "workshops",
+    photo: { src: `${IMG}/brochure/workshop.jpg`, alt: "A workshop in a lecture hall, delegates facing a projected slide.", width: 1800, height: 1346 },
   },
 ];
 
+export const certification =
+  "A “Certificate of Completion” will be awarded to all delegates upon successfully completing the entire yatra and submitting the required case study projects and assignments issued by Rishihood University.";
+
 /* ------------------------------------------------------------------ */
-/* The programme's six parts, with the brochure photograph for each     */
+/* The alumni network, as the brochure's "Impact Legacy" describes it,  */
+/* without the alumni count (the sources disagree on it).              */
 /* ------------------------------------------------------------------ */
 
-export const programmePhotos: Record<string, Pic> = {
-  "Field Visit": { src: `${IMG}/brochure/field-visit.jpg`, alt: "Delegates gathered under a spreading banyan tree on a field visit.", width: 1800, height: 1346 },
-  "Project Experience": { src: `${IMG}/brochure/project-experience.jpg`, alt: "Delegates around a long table in a government meeting room.", width: 1800, height: 1197 },
-  "Interaction with Policy Architects": { src: `${IMG}/brochure/interaction-with-policy-architects.jpg`, alt: "Delegates seated around a long table in a panelled hall, in conversation with officials.", width: 1800, height: 1013 },
-  Conferences: { src: `${IMG}/brochure/conference.jpg`, alt: "Delegates around a conference table in a session room.", width: 1800, height: 1350 },
-  Workshops: { src: `${IMG}/brochure/workshop.jpg`, alt: "A workshop in a lecture hall, delegates facing a projected slide.", width: 1800, height: 1346 },
-  "Case Studies": { src: `${IMG}/brochure/case-study.jpg`, alt: "Delegates talking with a woman at a village workshop during a case study.", width: 1800, height: 1350 },
-};
+export const alumniNetwork = "Lifelong learning, with city meetups, networking dinners, online discussions and annual retreats.";
 
 /* ------------------------------------------------------------------ */
 /* Hear from our GGY Alumni                                             */
@@ -197,34 +227,80 @@ export const institutionLogos = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* Where the Yatra goes in each state, as given by the GGY team.        */
-/* Stops are in the order of travel, in the groups the team gave them;  */
-/* a group ends with the night stay. A state with no list yet shows     */
-/* "To be announced".                                                   */
+/* The journey: the tentative places, in the order of travel.           */
+/*                                                                      */
+/* Gujarat: the stops given by the GGY team (night stays marked).       */
+/* Maharashtra: the concept note's proposed plan for Mumbai and Nashik  */
+/* (dates tentative, "can be changed based on discussion").             */
+/* Goa: PLACEHOLDER stops, not supplied by the team. They are marked    */
+/* `indicative` and shown as such; replace them when the Goa leg is     */
+/* confirmed.                                                           */
+/*                                                                      */
+/* Each place is pinned at its town's coordinates; stops in the same    */
+/* town share a pin. `side` is where its label sits beside the pin.     */
 /* ------------------------------------------------------------------ */
 
-export type StateStop = { name: string; note?: string; night?: boolean };
-
-export const stateStops: Record<string, StateStop[][]> = {
-  "IN-GJ": [
-    [
-      { name: "GIFT City", note: "CM / Vidhan Sabha Speaker" },
-      { name: "Vidya Samiksha Kendra" },
-      { name: "Mahatma Mandir" },
-      { name: "Sabarmati Riverfront" },
-      { name: "ASI", night: true },
-    ],
-    [
-      { name: "Amul" },
-      { name: "Statue of Unity", night: true },
-      { name: "Art of Living Ashram", night: true },
-    ],
-    [
-      { name: "Statue of Unity" },
-      { name: "Surat", note: "Diamond Room" },
-    ],
-  ],
+export type JourneyStop = { name: string; note?: string; night?: boolean };
+export type JourneyPlace = {
+  name: string;
+  iso: "IN-GJ" | "IN-MH" | "IN-GA";
+  lon: number;
+  lat: number;
+  side: "left" | "right";
+  stops: JourneyStop[];
+  indicative?: boolean;
 };
+
+export const journeyPlaces: JourneyPlace[] = [
+  {
+    name: "Gandhinagar",
+    iso: "IN-GJ",
+    lon: 72.66,
+    lat: 23.2,
+    side: "right",
+    stops: [{ name: "GIFT City", note: "CM / Vidhan Sabha Speaker" }, { name: "Vidya Samiksha Kendra" }, { name: "Mahatma Mandir" }],
+  },
+  {
+    name: "Ahmedabad",
+    iso: "IN-GJ",
+    lon: 72.58,
+    lat: 23.03,
+    side: "left",
+    stops: [{ name: "Sabarmati Riverfront" }, { name: "ASI", night: true }],
+  },
+  { name: "Anand", iso: "IN-GJ", lon: 72.95, lat: 22.56, side: "right", stops: [{ name: "Amul" }] },
+  {
+    name: "Ekta Nagar",
+    iso: "IN-GJ",
+    lon: 73.72,
+    lat: 21.84,
+    side: "right",
+    stops: [{ name: "Statue of Unity", night: true }, { name: "Art of Living Ashram", night: true }],
+  },
+  { name: "Surat", iso: "IN-GJ", lon: 72.83, lat: 21.17, side: "left", stops: [{ name: "Diamond Room" }] },
+  { name: "Nashik", iso: "IN-MH", lon: 73.79, lat: 20.0, side: "right", stops: [{ name: "Nashik Kumbh" }] },
+  {
+    name: "Mumbai",
+    iso: "IN-MH",
+    lon: 72.86,
+    lat: 19.02,
+    side: "left",
+    stops: [
+      { name: "Viksit Maharashtra Mission", note: "Interaction with the CEO" },
+      { name: "Mumbai Police HQ", note: "Integrated command room" },
+      { name: "CM War Room" },
+      { name: "BMC HQ", note: "Interaction with the Commissioner; 1916 command room" },
+      { name: "Metro, Coastal Road and Atal Setu", note: "Construction sites" },
+      { name: "Mumbai local command room" },
+      { name: "BharatGen, IIT Bombay" },
+      { name: "Bhandup water treatment plant" },
+      { name: "National Stock Exchange" },
+    ],
+  },
+  { name: "Mopa", iso: "IN-GA", lon: 73.87, lat: 15.74, side: "right", stops: [{ name: "Manohar International Airport" }], indicative: true },
+  { name: "Porvorim", iso: "IN-GA", lon: 73.82, lat: 15.53, side: "left", stops: [{ name: "Goa Legislative Assembly" }], indicative: true },
+  { name: "Old Goa", iso: "IN-GA", lon: 73.91, lat: 15.5, side: "right", stops: [{ name: "Basilica of Bom Jesus" }], indicative: true },
+];
 
 /* ------------------------------------------------------------------ */
 /* Contact, as given for the bottom of the page                         */

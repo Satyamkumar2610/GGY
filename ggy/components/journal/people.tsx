@@ -3,12 +3,12 @@
 import Image from "next/image";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Building2, MapPin, Sparkles, UserRound } from "lucide-react";
-import { BROCHURE, CONCEPT_NOTE, met8, previousEdition, roleModels } from "@/content/ggy";
+import { ArrowLeft, ArrowRight, BookOpen, MapPin } from "lucide-react";
+import { BROCHURE, CONCEPT_NOTE, met8, roleModels } from "@/content/ggy";
 import { portraits, type Pic } from "@/content/ggy27";
 import { ScrollTrigger } from "@/lib/gsap";
 import { NoteRef } from "../primitives";
-import { Head, Title } from "./head";
+import { Head } from "./head";
 
 type Person = { name: string; title: string; from: "8th" | "brochure"; where: string; city?: string; photo?: Pic };
 
@@ -55,7 +55,7 @@ export function People() {
   /* The reel drifts on its own. The list is printed twice, and when the
      drift has travelled one full copy it steps back by exactly that much,
      so the loop has no seam. `loop` is measured on layout changes only. */
-  const auto = useRef({ pos: 0, loop: 0, over: false, seen: false, holdUntil: 0, writing: false });
+  const auto = useRef({ pos: 0, loop: 0, over: false, focused: false, seen: false, holdUntil: 0, writing: false, v: 0 });
 
   const measure = useCallback(() => {
     const el = reel.current;
@@ -103,8 +103,10 @@ export function People() {
     return () => window.removeEventListener("resize", onResize);
   }, [measure, sync]);
 
-  // The drift: about 40px a second while the reel is on screen and nobody is
-  // pointing at, focusing, dragging or stepping it.
+  // The drift: about 48px a second while the reel is on screen. Under the
+  // pointer it slows to a third, so a face can be read without the reel
+  // stopping; it stands still only while it is dragged, stepped or holds
+  // keyboard focus. The speed eases between these, so it never jerks.
   useEffect(() => {
     if (still) return;
     const el = reel.current;
@@ -117,8 +119,10 @@ export function People() {
     const tick = (now: number) => {
       const dt = Math.min(64, now - last) / 1000;
       last = now;
-      if (st.seen && !st.over && !drag.current && now > st.holdUntil && st.loop > 0 && !document.hidden) {
-        st.pos += 40 * dt;
+      const want = !st.seen || st.focused || drag.current || now <= st.holdUntil || document.hidden ? 0 : st.over ? 16 : 48;
+      st.v += (want - st.v) * Math.min(1, dt * 3);
+      if (st.v > 0.5 && st.loop > 0 && !drag.current) {
+        st.pos += st.v * dt;
         if (st.pos >= st.loop) st.pos -= st.loop;
         st.writing = true;
         el.scrollLeft = st.pos;
@@ -182,7 +186,7 @@ export function People() {
       <div className="j-wrap">
         <Head id="people-title" title="The people" em="delegates met">
           <p>
-            {people.length} leaders, officials and reformers named so far, from the {CONCEPT_NOTE} for the 8th edition and the {BROCHURE} for earlier ones. Names and titles are reproduced as printed.
+            Leaders, officials and reformers named so far, from the {CONCEPT_NOTE} for the 8th edition and the {BROCHURE} for earlier ones. Names and titles are reproduced as printed.
             <NoteRef id="titles" />
           </p>
         </Head>
@@ -196,7 +200,6 @@ export function People() {
                   <button key={f.id} type="button" aria-pressed={on} className="x-seg__btn" onClick={() => setFilter(f.id)}>
                     {on ? <motion.span layoutId="people-seg" className="x-seg__pill" transition={{ duration: 0.45, ease: EASE }} /> : null}
                     <span className="x-seg__label">{f.label}</span>
-                    <span className="x-seg__n">{people.filter((p) => f.id === "all" || p.from === f.id).length}</span>
                   </button>
                 );
               })}
@@ -225,9 +228,9 @@ export function People() {
         onPointerCancel={onUp}
         onPointerEnter={() => (auto.current.over = true)}
         onPointerLeave={() => (auto.current.over = false)}
-        onFocus={() => (auto.current.over = true)}
-        onBlur={() => (auto.current.over = false)}
-        onWheel={() => hold()}
+        onFocus={(e) => (auto.current.focused = (e.target as HTMLElement).matches(":focus-visible"))}
+        onBlur={() => (auto.current.focused = false)}
+        onWheel={(e) => Math.abs(e.deltaX) > Math.abs(e.deltaY) && hold()}
         onTouchStart={() => hold()}
         onClickCapture={(e) => {
           if (reel.current?.dataset.dragging !== undefined) e.preventDefault();
@@ -277,27 +280,6 @@ export function People() {
         <p className="x-faces__progress" aria-hidden="true">
           <span ref={bar} />
         </p>
-
-        <div className="j-inst">
-          <Title as="h3" sub title="The institutions behind" em="the 2025 edition" />
-          <dl className="x-inst">
-            {[
-              { Icon: Building2, k: "Organised by", v: "Rashtram School of Public Leadership", m: "Rishihood University, Sonipat" },
-              { Icon: Sparkles, k: "An initiative of", v: previousEdition.initiativeOf, m: "As printed on the 2025 brochure cover" },
-              { Icon: UserRound, k: "Yatra leader, 2025", v: "Shri Shantanu Gupta", m: "Professor of Practice, Rashtram School of Public Leadership, Rishihood University" },
-            ].map(({ Icon, k, v, m }) => (
-              <div key={k} className="x-inst__card" data-row>
-                <span className="x-inst__icon" aria-hidden="true">
-                  <Icon strokeWidth={1.5} />
-                </span>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-                <dd className="x-inst__meta">{m}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="j-meta j-inst__src">From the {BROCHURE}. The organiser and Yatra leader of the upcoming edition are to be confirmed.</p>
-        </div>
       </div>
     </section>
   );

@@ -11,6 +11,10 @@ const eslintConfig = defineConfig([
     files: ["components/{BorderGlow,CardSwap,DepthCarousel,HoloCard,MaskedHeading,ScrollStack,SpotlightCard,TextLoop,TiltedCard}.jsx"],
     rules: { "react-hooks/refs": "off", "@next/next/no-img-element": "off" },
   },
+  {
+    files: ["components/{FlowingMenu,ScrollFloat}.tsx"],
+    rules: { "react-hooks/refs": "off", "react-hooks/purity": "off", "react-hooks/set-state-in-effect": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

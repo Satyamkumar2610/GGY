@@ -13,10 +13,9 @@
     "MotionProvider": null,
     "SmoothScroll": null,
     "ScrollRefresh": null,
-    "LandingMotion": null,
-    "JournalMotion": null,
+    "KitMotion": null,
+    "Reveal": null,
     "CinemaMotion": null,
-    "PageMotion": null,
     "Interactions": null,
     "TicketMotion": null,
     "Card": null,
@@ -85,7 +84,11 @@
       "cardMode": "single",
       "viewport": "1280x900"
     },
-    "After": {
+    "InteractLearn": {
+      "cardMode": "single",
+      "viewport": "1280x900"
+    },
+    "Voices": {
       "cardMode": "single",
       "viewport": "1280x900"
     },

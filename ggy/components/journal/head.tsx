@@ -12,15 +12,20 @@ export function Star({ className = "" }: { className?: string }) {
 }
 
 /**
- * A title in the opening's voice: capitals in Anek, then the phrase that
- * carries it in Gambetta italic, as "THE GOOD GOVERNANCE / Yatra" is set.
+ * A title set as one sentence in Garamond: the phrase that carries it
+ * turns italic within the line ("Nine days *on the road*").
  */
 export function Title({ id, title, em, as: Tag = "h2", sub = false, children }: { id?: string; title: string; em?: string; as?: "h2" | "h3"; sub?: boolean; children?: ReactNode }) {
   return (
     <>
       <Tag id={id} className={sub ? "j-title j-title--sub" : "j-title"} data-settle>
         <span>{title}</span>
-        {em ? <em>{em}</em> : null}
+        {em ? (
+          <>
+            {" "}
+            <em>{em}</em>
+          </>
+        ) : null}
       </Tag>
       {/* Anything that qualifies the title (a footnote dagger) sits beside
           it, outside the heading: the heading's lines are masked for their

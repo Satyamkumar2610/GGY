@@ -45,11 +45,12 @@ export { ProposedPlan } from "@/components/journal/proposed-plan";
 // Journal chapters
 export { Stages } from "@/components/journal/stages";
 export { Programme } from "@/components/journal/programme";
+export { InteractLearn } from "@/components/journal/interact-learn";
 export { Decade } from "@/components/journal/decade";
 export { Ledger } from "@/components/journal/ledger";
 export { FieldGallery } from "@/components/field-gallery";
 export { People } from "@/components/journal/people";
-export { After } from "@/components/journal/after";
+export { Voices } from "@/components/journal/voices";
 export { Questions } from "@/components/journal/questions";
 
 // Joining and the close
@@ -65,9 +66,8 @@ export { MotionProvider } from "@/components/motion/motion-provider";
 export { SmoothScroll } from "@/components/motion/smooth-scroll";
 export { ScrollProgress } from "@/components/motion/scroll-progress";
 export { ScrollRefresh } from "@/components/motion/scroll-refresh";
-export { LandingMotion } from "@/components/landing/landing-motion";
-export { JournalMotion } from "@/components/journal/journal-motion";
+export { KitMotion } from "@/components/motion/kit-motion";
+export { Reveal } from "@/components/motion/reveal";
 export { CinemaMotion } from "@/components/motion/cinema-motion";
-export { PageMotion } from "@/components/motion/page-motion";
 export { Interactions } from "@/components/motion/interactions";
 export { TicketMotion } from "@/components/motion/ticket-motion";

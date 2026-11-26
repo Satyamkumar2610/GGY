@@ -1,8 +1,10 @@
 import Image from "next/image";
+import Link from "next/link";
 import { atlas } from "@/lib/atlas";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { about, components, photos } from "@/content/ggy";
 import { contact27 } from "@/content/ggy27";
+import { APPLY_HREF, CHAPTERS } from "@/lib/chapters";
 
 const field = components.find((c) => c.name === "Field Visit")!;
 const policy = components.find((c) => c.name === "Interaction with Policy Architects")!;
@@ -42,8 +44,8 @@ export function GroundBand() {
 /** Two tall photographs, stepped: the institutions, and the people who run them. */
 export function FieldCards() {
   const cards = [
-    { title: "The institutions", text: field.text, photo: photos.lectureHall, href: "#journey" },
-    { title: "The people", text: `${policy.text} ${cases.text}`, photo: photos.openLandscape, href: "#people" },
+    { title: "The institutions", text: field.text, photo: photos.lectureHall, href: "/journey" },
+    { title: "The people", text: `${policy.text} ${cases.text}`, photo: photos.openLandscape, href: "/voices#people" },
   ];
   return (
     <section className="lp-field" data-nav="dark" aria-labelledby="lp-field-title">
@@ -81,29 +83,22 @@ export function FieldCards() {
 }
 
 /**
- * Come and see: the photograph opens from a rounded window to full bleed and
- * the invitation rises over it. Admissions and contact follow directly.
+ * Come and see: a spread. The photograph is a true-colour plate on the left,
+ * dealt onto the crimson as a print; the invitation is set beside it in cream
+ * Garamond, never over it. Admissions and contact follow directly.
  */
 export function ComeAndSee() {
   const p = photos.cohort;
   return (
     <section className="lp-connect on-dark" data-nav="light" aria-labelledby="lp-connect-title">
-      <div className="lp-connect__sticky">
-        <div className="lp-connect__window" data-window>
-          <Image src={p.src} alt={p.alt} fill sizes="100vw" quality={82} className="object-cover" data-window-img />
-          <div className="lp-connect__tint" />
-        </div>
-      </div>
+      <figure className="lp-connect__plate" data-m="mask" data-m-at="80%">
+        <Image src={p.src} alt={p.alt} fill sizes="(min-width: 64rem) 56vw, 100vw" quality={82} className="object-cover" />
+      </figure>
       <div className="lp-connect__inner">
-        <h2 id="lp-connect-title" className="lp-connect__title" data-split>
-          <span>Come and see</span>
-          <span className="is-r">how India</span>
-          <span>
-            is <em>governed</em>,
-          </span>
-          <span className="is-r">state by state</span>
+        <h2 id="lp-connect-title" className="lp-connect__title" data-m="lines">
+          Come and see how India is <em>governed</em>, state by state.
         </h2>
-        <a href="#connect" className="lp-pill lp-pill--solid lp-connect__go" data-rise>
+        <a href="/admissions#connect" className="lp-pill lp-pill--solid lp-connect__go" data-m="rise" data-m-delay="0.2">
           Admissions and contact
         </a>
       </div>
@@ -112,14 +107,12 @@ export function ComeAndSee() {
 }
 
 const FOOTER_LINKS = [
-  { href: "#yatra", label: "The Yatra" },
-  { href: "#visits", label: "Key Visits" },
-  { href: "#programme", label: "Programme" },
-  { href: "#journey", label: "Journey" },
-  { href: "#alumni", label: "Alumni" },
-  { href: "#archive", label: "Past Editions" },
-  { href: "#questions", label: "FAQs" },
-  { href: "#connect", label: "Apply" },
+  ...CHAPTERS.map((c) => ({ href: c.href, label: c.label })),
+  { href: "/#visits", label: "Key Visits" },
+  { href: "/programme#programme", label: "Field Visits" },
+  { href: "/programme#interact", label: "Interact & Learn" },
+  { href: "/admissions#questions", label: "FAQs" },
+  { href: APPLY_HREF, label: "Apply" },
 ];
 
 /**
@@ -134,10 +127,10 @@ export function LandingFooter() {
     <footer id="notes" className="lp-footer" data-nav="dark" aria-label="Contact and contents">
       <div className="lp-footer__top">
         <div className="lp-footer__brand">
-          <a href="#top" aria-label="Rashtram School of Public Leadership, Rishihood University: back to top">
+          <Link href="/" aria-label="Rashtram School of Public Leadership, Rishihood University: the Yatra’s home page">
             {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized logo */}
             <img src="/images/ggy27/brand/rashtram-color.png" alt="" width={900} height={271} className="lp-footer__logo" />
-          </a>
+          </Link>
           <p className="lp-footer__edition">Good Governance Yatra’ 27</p>
         </div>
         <dl className="lp-footer__contact">
@@ -170,9 +163,9 @@ export function LandingFooter() {
       <div className="lp-footer__base">
         <nav className="lp-footer__nav" aria-label="Contents">
           {FOOTER_LINKS.map((l) => (
-            <a key={l.href} href={l.href}>
+            <Link key={l.href} href={l.href}>
               {l.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <p className="lp-footer__copy">{c.copyright}</p>

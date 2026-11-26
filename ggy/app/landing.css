@@ -203,10 +203,10 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgb(255 246 230 / 0.72);
+  background: rgb(255 238 211 / 0.96);
   -webkit-backdrop-filter: blur(18px) saturate(1.1);
   backdrop-filter: blur(18px) saturate(1.1);
-  box-shadow: inset 0 -1px 0 rgb(205 31 54 / 0.08);
+  box-shadow: inset 0 -1px 0 rgb(205 31 54 / 0.15);
   opacity: 0;
   transition: opacity 0.5s var(--ease);
 }
@@ -214,7 +214,7 @@
   opacity: 1;
 }
 .lp-nav[data-glass="light"]::before {
-  background: rgb(110 15 28 / 0.62);
+  background: rgb(142 20 36 / 0.88);
   box-shadow: inset 0 -1px 0 rgb(255 238 211 / 0.12);
 }
 .lp-nav[data-tone="dark"] {
@@ -246,16 +246,23 @@
   transform-origin: right;
   transition: transform 0.5s var(--ease);
 }
-.lp-nav__link:hover::after,
-.lp-nav__link[aria-current]::after {
+.lp-nav__link:not([aria-current]):hover::after {
   transform: scaleX(1);
   transform-origin: left;
 }
-.lp-nav__link[aria-current]::after {
+/* The page being read: a real element, so a page change can slide it to
+   the next page's name (app/site.css, "Page change"). */
+.lp-nav__mark {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 2px;
+  border-radius: 2px;
   background: var(--c-saffron);
+  view-transition-name: nav-mark;
 }
-.lp-nav[data-tone="light"] .lp-nav__link[aria-current]::after {
+.lp-nav[data-tone="light"] .lp-nav__mark {
   background: var(--c-saffron-soft);
 }
 .lp-nav__brand {
@@ -314,8 +321,8 @@
 .lp-nav__burger {
   display: none;
   position: relative;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: 999px;
   border: 1px solid currentColor;
   background: none;
@@ -344,40 +351,7 @@
   top: 49%;
   transform: rotate(-45deg);
 }
-.lp-menu {
-  position: fixed;
-  inset: calc(var(--nav-h) + 0.25rem) 0.75rem auto;
-  padding: 1rem;
-  border-radius: var(--radius-sheet);
-  display: grid;
-  gap: 0.25rem;
-  background: var(--c-light);
-  box-shadow: var(--glass-light);
-}
-.lp-menu[hidden] {
-  display: none;
-}
-.lp-menu a {
-  font-family: var(--f-display);
-  font-weight: 700;
-  text-transform: uppercase;
-  font-size: 2rem;
-  line-height: 1;
-  padding: 0.7rem 0.75rem;
-  border-radius: 1rem;
-  color: var(--c-crimson);
-  animation: lp-menu-in 0.6s var(--ease) both;
-  animation-delay: calc(var(--i) * 60ms);
-}
-.lp-menu a:hover {
-  background: rgb(205 31 54 / 0.07);
-}
-@keyframes lp-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
+/* The menu (small screens): see app/site.css. */
 
 /* --------------------------------------------------------------- */
 /* Hero                                                             */
@@ -409,7 +383,8 @@
   will-change: transform;
 }
 .lp-hero__zoom {
-  transform: scale(var(--zoom, 1.18));
+  transform: scale(1.18);
+  will-change: transform;
 }
 /* The reel: three photographs, 18s round, each cross-fading in while it
    drifts. Opacity and transform only, so it costs nothing on scroll. */
@@ -430,15 +405,15 @@
   40% { opacity: 0; transform: scale(1) translateX(1.5%); }
   100% { opacity: 0; transform: scale(1) translateX(1.5%); }
 }
+/* Once the dive begins the reel holds its frame: the subject never swaps
+   under the camera, and nothing loops off the top of the page. */
+.lp-hero__stage[data-diving] .lp-hero__frame {
+  animation-play-state: paused;
+}
 @media (prefers-reduced-motion: reduce) {
   .lp-hero__frame {
     animation: none;
   }
-}
-.lp-hero__tint {
-  position: absolute;
-  inset: 0;
-  background: rgb(110 15 28 / 0.36);
 }
 .lp-hero__svg {
   position: absolute;
@@ -449,7 +424,6 @@
 }
 .lp-hero__sheet {
   fill: var(--c-paper);
-  opacity: var(--sheet, 1);
 }
 .lp-hero__coast {
   fill: none;
@@ -457,66 +431,133 @@
   stroke-width: 1.25;
   stroke-linejoin: round;
 }
+/* The 9th edition's route, drawn on the photograph in paper with crimson
+   stops. Widths are in the sheet's own units (set from the camera). */
+.lp-hero__route path {
+  fill: none;
+  stroke: #ffeed3;
+  stroke-width: var(--w, 0.1);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 0.6px rgb(92 13 24 / 0.9));
+}
+.lp-hero__route circle {
+  fill: #ffeed3;
+  stroke: var(--c-crimson);
+  stroke-width: calc(var(--w, 0.1) * 0.8);
+}
+
+/* The title, on the paper beside the map: never on the photograph. */
 .lp-hero__title {
   position: absolute;
   z-index: 2;
-  left: var(--tx, 50%);
-  top: var(--ty, 50%);
-  width: var(--tw, 30rem);
-  translate: -50% -50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.1rem;
-  text-align: center;
+  left: var(--edge);
+  top: 50%;
+  translate: 0 -46%;
+  width: min(38vw, 34rem);
+  display: grid;
+  gap: 1.25rem;
   pointer-events: none;
 }
-/* The title in the cover's voice: capitals, then the word that carries it. */
-.lp-hero__name {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.lp-hero__title a {
+  pointer-events: auto;
+}
+.lp .lp-hero__name {
   margin: 0;
-  color: var(--c-on-dark);
-  text-shadow: 0 2px 24px rgb(70 8 16 / 0.55);
+  font: 400 clamp(3.2rem, 1.4rem + 4.2vw, 6.4rem) / 0.92 var(--f-serif);
+  letter-spacing: -0.025em;
+  color: var(--c-crimson);
+  text-wrap: balance;
 }
-.lp-hero__name span {
-  font: 800 calc(var(--tw, 30rem) * 0.072) / 1 var(--f-display);
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+.lp .lp-hero__name em {
+  font-style: italic;
   white-space: nowrap;
-}
-.lp-hero__name em {
-  margin-top: 0.06em;
-  font: 500 italic calc(var(--tw, 30rem) * 0.2) / 0.95 var(--f-serif);
-  white-space: nowrap;
-  letter-spacing: -0.02em;
-  color: var(--c-saffron-soft);
 }
 .lp-hero__sub {
-  max-width: 82%;
-  font: 600 clamp(0.7rem, 1vw, 1rem) / 1.4 var(--f-sans);
-  color: var(--c-on-dark);
-  text-wrap: balance;
-  /* A tight shadow under the soft one: the line sits over the pale part of
-     the photograph and needs an edge, not just a haze. */
-  text-shadow: 0 1px 2px rgb(70 8 16 / 0.65), 0 0 12px rgb(70 8 16 / 0.75), 0 1px 28px rgb(70 8 16 / 0.6);
+  max-width: 24rem;
+  margin: 0;
+  font: italic 400 clamp(1.15rem, 1rem + 0.4vw, 1.35rem) / 1.35 var(--f-serif);
+  color: #5c0d18;
 }
-/* The edition and the invitation, bottom left. */
+/* The edition, the route and the distance: one line, set like a ticket. */
+.lp-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0;
+  margin: 0;
+  padding: 0.85rem 0;
+  border-block: 1px solid rgb(205 31 54 / 0.35);
+  font: 600 0.8125rem / 1.2 var(--f-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-crimson);
+}
+.lp-hero__meta span + span::before {
+  content: "·";
+  margin: 0 0.7em;
+}
+.lp-hero__go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+}
+.lp-hero__apply {
+  min-height: 3.25rem;
+  padding-inline: 1.6rem;
+}
+.lp-hero__apply svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+.lp-hero__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font: 600 0.9375rem / 1 var(--f-display);
+  color: var(--c-crimson);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.35em;
+}
+.lp-hero__link:hover {
+  text-decoration-thickness: 2px;
+}
 .lp-hero__cue {
   position: absolute;
   z-index: 3;
-  left: var(--edge);
-  bottom: clamp(1.25rem, 4svh, 2.25rem);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.9rem;
+  left: 50%;
+  bottom: clamp(1rem, 3svh, 1.75rem);
+  translate: -50% 0;
+  margin: 0;
+  font: 600 0.75rem / 1 var(--f-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8e1424;
 }
-.lp-hero__cue-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+@media (max-width: 40rem) {
+  .lp-hero__meta {
+    flex-direction: column;
+  }
+  .lp-hero__meta span + span::before {
+    content: none;
+  }
+}
+@media (max-width: 63.99rem) {
+  .lp-hero__title {
+    top: auto;
+    bottom: clamp(3rem, 7svh, 4.5rem);
+    translate: none;
+    width: auto;
+    right: var(--edge);
+    gap: 0.9rem;
+  }
+  .lp .lp-hero__name {
+    font-size: clamp(2.5rem, 10vw, 3.6rem);
+  }
+  .lp-hero__sub {
+    font-size: 1.05rem;
+  }
 }
 .lp-hero__over {
   position: absolute;
@@ -527,52 +568,43 @@
 .lp-hero__spacer {
   height: 120svh;
 }
+/* The second screen: the photograph above, the paper foot rising beneath it
+   with the statement set on it. */
 .lp-hero__second {
   height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  padding: var(--nav-h) var(--edge) clamp(3rem, 9svh, 6.5rem);
-  color: var(--c-on-dark);
   pointer-events: auto;
 }
-.lp-hero__statement {
-  font-family: var(--f-display);
-  font-weight: 800;
-  text-transform: uppercase;
-  font-size: clamp(2.2rem, 5.4vw, 5.6rem);
-  line-height: 0.95;
-  letter-spacing: -0.01em;
-  text-shadow: 0 2px 40px rgb(70 8 16 / 0.35);
+.lp-hero__foot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1.5rem clamp(2rem, 5vw, 5rem);
+  padding: clamp(2rem, 5svh, 3.5rem) var(--edge) clamp(2rem, 6svh, 4rem);
+  background: var(--c-paper);
+  color: var(--c-crimson);
 }
-.lp-hero__statement > span {
-  display: block;
-}
-.lp-hero__statement .is-mid {
-  text-align: center;
-}
-.lp-hero__statement .is-end {
-  text-align: right;
+.lp .lp-hero__statement {
+  margin: 0;
+  font: 400 clamp(2.4rem, 1.2rem + 3.6vw, 5rem) / 0.98 var(--f-serif);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+  color: var(--c-crimson);
 }
 .lp-hero__statement em {
-  font-family: var(--f-serif);
-  font-weight: 500;
-  text-transform: none;
-  letter-spacing: -0.01em;
+  font-style: italic;
 }
-/* The paragraph and the two actions, under the statement on the left. */
 .lp-hero__intro {
   display: grid;
-  gap: 1.75rem;
-  max-width: 44rem;
-  margin-top: clamp(1.75rem, 4svh, 3rem);
-  padding-top: 1.5rem;
-  border-top: 1px solid rgb(255 238 211 / 0.35);
+  gap: 1.5rem;
 }
 .lp-hero__lede {
-  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  margin: 0;
+  font-size: clamp(1rem, 0.95rem + 0.2vw, 1.1rem);
   line-height: 1.6;
-  text-shadow: 0 1px 18px rgb(70 8 16 / 0.6);
+  color: #5c0d18;
 }
 .lp-hero__actions {
   display: flex;
@@ -583,6 +615,20 @@
   width: 1.05rem;
   height: 1.05rem;
 }
+.lp-hero__foot .lp-pill--ghost {
+  border-color: var(--c-crimson);
+  color: var(--c-crimson);
+  background: transparent;
+}
+.lp-hero__foot .lp-pill--ghost:hover {
+  background: var(--c-crimson);
+  color: #ffeed3;
+}
+@media (max-width: 48rem) {
+  .lp-hero__foot {
+    grid-template-columns: 1fr;
+  }
+}
 .lp-pill--ghost {
   border-color: rgb(255 238 211 / 0.7);
   color: var(--c-on-dark);
@@ -592,10 +638,6 @@
   background: var(--c-paper);
   border-color: var(--c-paper);
   color: var(--c-crimson);
-}
-/* No scroll motion: the second screen sits on crimson, not on the paper sheet. */
-html:not(.js-motion) .lp-hero__second {
-  background: var(--c-deep);
 }
 
 /* --------------------------------------------------------------- */
@@ -637,7 +679,7 @@ html:not(.js-motion) .lp-hero__second {
   max-width: 23rem;
   font-size: 1.12rem;
   line-height: 1.4;
-  color: rgb(255 238 211 / 0.86);
+  color: #ffeed3;
 }
 .lp-band__words {
   display: flex;
@@ -754,7 +796,7 @@ html:not(.js-motion) .lp-hero__second {
   flex: 0 1 15rem;
   font-size: 0.98rem;
   line-height: 1.4;
-  color: rgb(255 238 211 / 0.92);
+  color: #ffeed3;
 }
 
 /* --------------------------------------------------------------- */
@@ -767,8 +809,8 @@ html:not(.js-motion) .lp-hero__second {
   background: var(--c-paper);
 }
 .js-motion .lp-flight {
-  /* Longer than the flight alone: Gujarat's hold carries its list of stops. */
-  height: 700svh;
+  /* One stretch of scroll per hop and per place on the tentative route. */
+  height: 900svh;
 }
 .lp-flight__stage {
   position: relative;
@@ -786,11 +828,7 @@ html:not(.js-motion) .lp-hero__second {
   width: 100%;
   height: 100%;
 }
-.lp-map__grat path {
-  fill: none;
-  stroke: rgb(201 138 122 / 0.2);
-  stroke-width: 1;
-}
+
 .lp-map__neighbours path {
   fill: #fbe2bd;
   stroke: rgb(201 138 122 / 0.35);
@@ -816,10 +854,7 @@ html:not(.js-motion) .lp-hero__second {
 .lp-map__lit.is-lit {
   opacity: 1;
 }
-.lp-map__tint {
-  fill: var(--c-deep);
-  opacity: 0.3;
-}
+
 .lp-map__edge {
   fill: none;
   stroke: var(--c-crimson);
@@ -900,24 +935,103 @@ html:not(.js-motion) .lp-hero__second {
   border: 2px solid var(--c-saffron);
   animation: lp-burst 1.4s var(--ease) both;
 }
-.lp-flight__pin span {
+/* A place's label: its name and its stops, beside the pin. It shows once
+   the marker has reached the place, while its state is in view. */
+.lp-flight__tag {
   position: absolute;
-  left: 15px;
-  top: -12px;
-  padding: 0.3rem 0.6rem;
-  border-radius: 999px;
-  font: 500 0.8rem/1 var(--f-sans);
-  white-space: nowrap;
-  color: var(--c-crimson);
+  top: -0.95rem;
+  left: 1.05rem;
+  width: max-content;
+  max-width: min(17rem, 42vw);
+  padding: 0.55rem 0.8rem 0.6rem;
+  border-radius: 0.9rem;
   background: var(--c-light);
-  box-shadow: 0 0 0 1px rgb(205 31 54 / 0.16), 0 4px 10px -6px rgb(110 15 28 / 0.4);
+  box-shadow: 0 0 0 1px rgb(205 31 54 / 0.14), 0 14px 28px -18px rgb(110 15 28 / 0.55);
+  color: var(--c-crimson);
   opacity: 0;
-  translate: -6px 0;
-  transition: opacity 0.6s var(--ease), translate 0.6s var(--ease);
+  transform: translateX(-6px);
+  transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
 }
-.lp-flight__pin.is-reached span {
+.lp-flight__pin.is-left .lp-flight__tag {
+  left: auto;
+  right: 1.05rem;
+  text-align: right;
+  transform: translateX(6px);
+}
+.lp-flight__pin.is-tall .lp-flight__tag {
+  top: 0;
+  translate: 0 -50%;
+}
+.lp-flight__pin.is-shown .lp-flight__tag {
   opacity: 1;
-  translate: 0 0;
+  transform: none;
+}
+.lp-flight__tag b {
+  display: block;
+  font: 650 0.95rem/1.15 var(--f-display);
+}
+.lp-flight__pin.is-indicative .lp-flight__tag b::after {
+  content: "Indicative";
+  display: table;
+  margin: 0.35rem 0 0;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  vertical-align: 0.1em;
+  font: 600 0.58rem/1 var(--f-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgb(205 31 54 / 0.08);
+}
+.lp-flight__pin.is-indicative.is-left .lp-flight__tag b::after {
+  margin-left: auto;
+}
+.lp-flight__tag ol {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-flight__tag li {
+  padding: 0.2rem 0;
+  border-top: 1px solid rgb(205 31 54 / 0.1);
+  font: 500 0.78rem/1.3 var(--f-sans);
+  color: var(--c-ink-soft, var(--c-crimson));
+  opacity: 0;
+  transition: opacity 0.45s var(--ease) calc(0.15s + var(--k, 0) * 0.07s);
+}
+.lp-flight__pin.is-shown .lp-flight__tag li {
+  opacity: 1;
+}
+.lp-flight__tag small {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--c-muted);
+}
+.lp-flight__night {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.4rem;
+  font: italic 500 0.75rem/1 var(--f-sans);
+  color: var(--c-muted);
+}
+.lp-flight__night svg {
+  width: 0.72rem;
+  height: 0.72rem;
+}
+
+/* The place in hand, on a phone (shown in the small-screen block). */
+.lp-flight__now {
+  display: none;
+}
+
+/* The route as text: hidden but read aloud, until motion is reduced. */
+.lp-flight__list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .lp-flight__marker {
   opacity: 0;
@@ -999,7 +1113,7 @@ html:not(.js-motion) .lp-hero__second {
 }
 @media (min-width: 768px) {
   .lp-flight__head {
-    max-width: min(56rem, calc(100% - clamp(20rem, 30vw, 27.5rem) - 2 * var(--edge) - 1rem));
+    max-width: min(60rem, calc(100% - 2 * var(--edge) + 2.5rem));
   }
   .lp-flight__head .lp-h2 > span {
     display: inline;
@@ -1184,9 +1298,7 @@ html:not(.js-motion) .lp-hero__second {
   background: rgb(205 31 54 / 0.9);
   box-shadow: var(--glass-dark);
 }
-.lp-flight.is-summary .lp-flight__pin span {
-  opacity: 0;
-}
+
 .lp-card__route {
   flex: 1 1 auto;
   min-height: 0;
@@ -1234,7 +1346,7 @@ html:not(.js-motion) .lp-hero__second {
   font-size: clamp(2.3rem, 3.4vw, 3.4rem);
 }
 .lp-card--end .lp-card__intro {
-  color: rgb(255 238 211 / 0.86);
+  color: #ffeed3;
   font-size: 1rem;
 }
 .lp-card--end .lp-pill {
@@ -1339,6 +1451,42 @@ html:not(.js-motion) .lp-hero__second {
 .lp-flight.is-static .lp-flight__rail {
   display: none;
 }
+.lp-flight.is-static .lp-flight__list {
+  position: relative;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1.5rem var(--j-gap, 2rem);
+  margin: 0 var(--edge);
+  color: var(--c-crimson);
+}
+.lp-flight.is-static .lp-flight__list h3 {
+  margin: 0 0 0.75rem;
+  font: 650 1.4rem/1.1 var(--f-display);
+}
+.lp-flight.is-static .lp-flight__list h3 small {
+  display: block;
+  margin-top: 0.3rem;
+  font: 500 0.75rem/1.2 var(--f-sans);
+  color: var(--c-muted);
+}
+.lp-flight.is-static .lp-flight__list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-flight.is-static .lp-flight__list li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid rgb(205 31 54 / 0.14);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
 
 /* --------------------------------------------------------------- */
 /* Connect                                                          */
@@ -1347,58 +1495,57 @@ html:not(.js-motion) .lp-hero__second {
 .lp-connect {
   position: relative;
   z-index: 3;
-  background: var(--c-deep);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: center;
+  column-gap: var(--j-gap, 2rem);
+  padding: clamp(5rem, 12svh, 8rem) var(--edge);
+  background: var(--c-crimson);
   color: var(--c-on-dark);
 }
-.lp-connect__sticky {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-}
-.lp-connect__window {
-  position: absolute;
-  inset: 0;
-  overflow: clip;
-}
-.lp-connect__tint {
-  position: absolute;
-  inset: 0;
-  background: rgb(110 15 28 / 0.5);
+/* A print on the crimson: a narrow paper border, square corners, true colour. */
+.lp-connect__plate {
+  position: relative;
+  grid-column: 1 / 8;
+  aspect-ratio: 4 / 3;
+  margin: 0;
+  overflow: hidden;
+  border: clamp(6px, 0.6vw, 10px) solid #ffeed3;
+  border-radius: 2px;
+  background: #ffeed3;
+  box-shadow: 0 30px 60px -36px rgb(92 13 24 / 0.6);
 }
 .lp-connect__inner {
-  position: relative;
-  z-index: 1;
-  margin-top: -100svh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(8rem, 30svh, 18rem);
-  padding: clamp(9rem, 20svh, 14rem) var(--edge) clamp(5rem, 12svh, 8rem);
+  grid-column: 8 / 13;
+  display: grid;
+  justify-items: start;
+  gap: 2.25rem;
 }
-.lp-connect__title {
-  width: 100%;
-  font-family: var(--f-display);
-  font-weight: 750;
-  text-transform: uppercase;
-  font-size: clamp(2.6rem, 0.6rem + 5.4vw, 6rem);
-  line-height: 0.9;
-  text-shadow: 0 2px 40px rgb(70 8 16 / 0.35);
+.lp .lp-connect__title {
+  margin: 0;
+  font: 400 clamp(2.4rem, 1rem + 3.2vw, 4.4rem) / 1 var(--f-serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: #ffeed3;
 }
-.lp-connect__title > span {
-  display: block;
+.lp-connect__title em {
+  font-style: italic;
 }
-.lp-connect__title .is-r {
-  text-align: right;
-}
-.lp-connect__go {
-  align-self: center;
+@media (max-width: 63.99rem) {
+  .lp-connect {
+    row-gap: 2.5rem;
+  }
+  .lp-connect__plate,
+  .lp-connect__inner {
+    grid-column: 1 / -1;
+  }
 }
 .lp-footer__fine {
   margin-top: 0.5rem;
   max-width: 17rem;
   font-size: 0.8rem;
   line-height: 1.4;
-  color: rgb(255 238 211 / 0.62);
+  color: #ffeed3;
 }
 
 /* --------------------------------------------------------------- */
@@ -1501,6 +1648,7 @@ html:not(.js-motion) .lp-hero__second {
   font: 500 italic clamp(2.2rem, 7vw, 8.6rem) / 1.15 var(--f-serif);
   text-align: center;
   white-space: nowrap;
+  /* Decorative and hidden from assistive tech: it may stay faint. */
   color: rgb(205 31 54 / 0.12);
   pointer-events: none;
   user-select: none;
@@ -1519,7 +1667,7 @@ html:not(.js-motion) .lp-hero__second {
 /* Small screens                                                    */
 /* --------------------------------------------------------------- */
 
-@media (max-width: 1180px) {
+@media (max-width: 1120px) {
   .lp-nav__links {
     display: none;
   }
@@ -1539,30 +1687,9 @@ html:not(.js-motion) .lp-hero__second {
     height: 2.1rem;
   }
   .lp-nav .lp-pill--apply {
-    height: 2.4rem;
+    height: 2.75rem;
     padding: 0 0.95rem;
     font-size: 0.82rem;
-  }
-  /* The map's west coast is close on a phone: keep the subheading inside it. */
-  .lp-hero__sub {
-    max-width: 64%;
-  }
-  .lp-hero__cue {
-    left: var(--edge);
-    right: var(--edge);
-    align-items: flex-start;
-    text-align: left;
-    gap: 0.8rem;
-  }
-  /* Side by side the chip wrapped to two lines and crowded the pill. */
-  .lp-hero__cue-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.7rem;
-  }
-  .lp-hero__statement .is-mid,
-  .lp-hero__statement .is-end {
-    text-align: left;
   }
   .lp-band__map {
     right: -30vw;
@@ -1604,14 +1731,76 @@ html:not(.js-motion) .lp-hero__second {
   .lp-flight__leg {
     margin-top: 0.75rem;
   }
-  .lp-flight__panel {
+  /* The map's labels give way to a strip at its foot for the place in
+     hand: the pins keep only their dots. */
+  .lp-flight__tag {
+    display: none;
+  }
+  .lp-flight__now {
+    display: block;
+    position: absolute;
+    z-index: 3;
     left: 0.75rem;
     right: 0.75rem;
-    top: auto;
     bottom: 0.75rem;
-    translate: none;
-    width: auto;
-    height: 42svh;
+    min-height: 7.5rem;
+  }
+  .lp-flight.is-static .lp-flight__now,
+  .lp-flight.is-summary .lp-flight__now {
+    display: none;
+  }
+  .lp-flight__now-card {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 0.9rem 1rem 0.95rem;
+    border-radius: var(--radius-sheet);
+    background: var(--c-light);
+    box-shadow: var(--glass-light);
+    color: var(--c-crimson);
+    opacity: 0;
+    translate: 0 0.75rem;
+    transition: opacity 0.45s var(--ease), translate 0.45s var(--ease);
+  }
+  .lp-flight__now-card[data-on] {
+    opacity: 1;
+    translate: 0 0;
+  }
+  .lp-flight__now-card p {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0 0 0.5rem;
+  }
+  .lp-flight__now-card b {
+    font: 650 1.15rem/1.1 var(--f-display);
+  }
+  .lp-flight__now-card p span {
+    font: 600 0.75rem/1 var(--f-display);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+  .lp-flight__now-card ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .lp-flight__now-card li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: rgb(205 31 54 / 0.07);
+    font: 500 0.75rem/1.2 var(--f-sans);
+  }
+  .lp-flight__now-card li svg {
+    width: 0.7rem;
+    height: 0.7rem;
   }
   .lp-card {
     flex-direction: row;
@@ -1836,7 +2025,7 @@ html:not(.js-motion) .lp-hero__second {
   border: 1px solid rgb(205 31 54 / 0.3);
   border-radius: 50%;
   background: var(--c-light);
-  font: 600 0.62rem / 1 var(--f-display);
+  font: 600 0.75rem / 1 var(--f-display);
   letter-spacing: 0.04em;
   color: var(--c-saffron-ink);
   font-variant-numeric: tabular-nums;
@@ -1857,7 +2046,7 @@ html:not(.js-motion) .lp-hero__second {
 .lp-stops__name small {
   display: inline;
   margin-left: 0.45rem;
-  font: 400 0.74rem / 1.3 var(--f-sans);
+  font: 400 0.75rem / 1.3 var(--f-sans);
   color: var(--c-ink-soft);
 }
 .lp-stops__night {
@@ -1867,7 +2056,7 @@ html:not(.js-motion) .lp-hero__second {
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
   background: rgb(205 31 54 / 0.08);
-  font: 600 0.66rem / 1 var(--f-display);
+  font: 600 0.75rem / 1 var(--f-display);
   letter-spacing: 0.02em;
   color: var(--c-crimson);
   white-space: nowrap;
@@ -1902,3 +2091,376 @@ html:not(.js-motion) .lp-hero__second {
     translate: none;
   }
 }
+
+/* =====================================================================
+   lp-route  The journey on one screen   components/landing/yatra-flight.tsx
+   A map sheet beside a panel of tabs. The chosen state fills with its
+   photograph; its places are pinned and numbered, and listed with stops.
+   ===================================================================== */
+.lp-route {
+  position: relative;
+  z-index: 3;
+  padding: clamp(5rem, 9vw, 7.5rem) 0 clamp(4.5rem, 8vw, 6.5rem);
+  background: var(--c-paper);
+  color: var(--c-crimson);
+}
+.lp-route__wrap {
+  padding-inline: var(--edge);
+}
+.lp-route__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 3rem;
+  margin-bottom: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+.lp-route__head .lp-h2 {
+  margin: 0;
+}
+.lp-route__head p {
+  max-width: 24rem;
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--c-muted);
+}
+.lp-route__grid {
+  display: grid;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+/* The map sheet. */
+.lp-route__map {
+  position: relative;
+  height: clamp(24rem, 92vw, 32rem);
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background: var(--c-light);
+  box-shadow: var(--glass-light);
+  isolation: isolate;
+}
+.lp-route__map > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lp-map__focus .lp-map__lit {
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+}
+.lp-map__focus.is-on .lp-map__lit {
+  opacity: 1;
+}
+.lp-route__case {
+  fill: none;
+  stroke: var(--c-paper);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.lp-route__hop {
+  fill: none;
+  stroke: var(--c-crimson);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.4;
+  transition: opacity 0.6s var(--ease), stroke-width 0.6s var(--ease);
+}
+.lp-route__hop.is-on {
+  stroke-width: 3.5;
+  opacity: 1;
+}
+.lp-route__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.lp-route__overlay > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+/* A place: a small dot, or, in the state in hand, a numbered seal with
+   its name beside it. */
+.lp-route__pin i {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c-crimson);
+  border: 2px solid var(--c-paper);
+  box-shadow: 0 4px 10px -4px rgb(70 8 16 / 0.5);
+  font: 700 0.7rem/1 var(--f-display);
+  font-style: normal;
+  color: var(--c-paper);
+  transition: left 0.5s var(--ease), top 0.5s var(--ease), width 0.5s var(--ease), height 0.5s var(--ease), scale 0.4s var(--ease), background-color 0.4s var(--ease);
+}
+.lp-route__pin.is-on i {
+  left: -13px;
+  top: -13px;
+  width: 26px;
+  height: 26px;
+}
+.lp-route__pin.is-hot i {
+  scale: 1.25;
+  background: var(--c-deep, #8e1424);
+}
+.lp-route__pin span {
+  position: absolute;
+  top: -0.8rem;
+  left: 1.05rem;
+  padding: 0.38rem 0.7rem;
+  border-radius: 999px;
+  background: var(--c-light);
+  box-shadow: 0 0 0 1px rgb(205 31 54 / 0.16), 0 8px 18px -12px rgb(110 15 28 / 0.6);
+  font: 600 0.8rem/1 var(--f-display);
+  white-space: nowrap;
+  color: var(--c-crimson);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.45s var(--ease), transform 0.45s var(--ease), background-color 0.3s var(--ease), color 0.3s var(--ease);
+}
+.lp-route__pin.is-left span {
+  left: auto;
+  right: 1.05rem;
+  transform: translateX(6px);
+}
+.lp-route__pin.is-on span {
+  opacity: 1;
+  transform: none;
+  transition-delay: var(--d, 0.4s);
+}
+.lp-route__pin.is-hot span {
+  background: var(--c-crimson);
+  color: var(--c-paper);
+  transition-delay: 0s;
+}
+/* State names, over their photographs, in the whole-route view only. */
+.lp-route__state span {
+  display: block;
+  translate: -50% -50%;
+  font: italic 400 clamp(1.4rem, 2.3vw, 2.3rem)/1 var(--f-serif);
+  white-space: nowrap;
+  color: #fff6e6;
+  text-shadow: 0 2px 18px rgb(70 8 16 / 0.6);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+}
+.lp-route[data-view="all"] .lp-route__state span {
+  opacity: 1;
+  transition-delay: 0.6s;
+}
+.lp-route__legend {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  border-radius: 999px;
+  background: rgb(255 246 230 / 0.92);
+  box-shadow: var(--glass-light);
+  font: 600 0.75rem/1 var(--f-display);
+  letter-spacing: 0.04em;
+  color: var(--c-crimson);
+}
+.lp-route__legend svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+/* The panel: tabs, and the places of the state in hand. */
+
+/* The chosen tab is underlined; while the tabs play themselves the line
+   fills over the dwell, and the next tab follows when it is full. */
+
+.lp-route__kicker {
+  margin: 0 0 0.9rem;
+  font: 600 0.75rem/1.2 var(--f-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8e1424;
+}
+.lp-route__kicker b {
+  display: inline-block;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(205 31 54 / 0.08);
+  color: var(--c-crimson);
+}
+.lp-route__places,
+.lp-route__summary {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-route__places > li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.85rem;
+  padding: 0.6rem 0.75rem 0.65rem 0.6rem;
+  border-radius: 1rem;
+  transition: background-color 0.3s var(--ease);
+  animation: lp-route-in 0.55s var(--ease) both;
+  animation-delay: calc(var(--k, 1) * 70ms);
+}
+.lp-route__places > li:hover {
+  background: rgb(205 31 54 / 0.045);
+}
+.lp-route__n {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 50%;
+  background: var(--c-crimson);
+  font: 700 0.78rem/1 var(--f-display);
+  color: var(--c-paper);
+}
+.lp-route__places h4 {
+  margin: 0.2rem 0 0.4rem;
+  font: 650 1.15rem/1.15 var(--f-display);
+  color: var(--c-crimson);
+}
+.lp-route__places ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-route__places ul li {
+  padding: 0.3rem 0;
+  border-top: 1px solid rgb(205 31 54 / 0.08);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  color: var(--c-ink-soft);
+}
+.lp-route__places ul li:first-child {
+  border-top: 0;
+}
+.lp-route__places small {
+  display: block;
+  font-size: 0.76rem;
+  color: rgb(142 20 36 / 0.72);
+}
+.lp-route__places em {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(205 31 54 / 0.07);
+  font: italic 500 0.75rem/1 var(--f-sans);
+  vertical-align: 0.1em;
+}
+.lp-route__places em svg {
+  width: 0.72rem;
+  height: 0.72rem;
+}
+.lp-route__summary button {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgb(205 31 54 / 0.12);
+  border-radius: 1rem;
+  background: none;
+  text-align: left;
+  color: var(--c-crimson);
+  cursor: pointer;
+  transition: background-color 0.3s var(--ease), border-color 0.3s var(--ease);
+  animation: lp-route-in 0.55s var(--ease) both;
+  animation-delay: calc(var(--k, 1) * 80ms);
+}
+.lp-route__summary button:hover {
+  background: rgb(205 31 54 / 0.04);
+  border-color: rgb(205 31 54 / 0.3);
+}
+.lp-route__summary b {
+  font: 650 1.2rem/1.1 var(--f-display);
+}
+.lp-route__summary span {
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--c-ink-soft);
+}
+.lp-route__summary small {
+  justify-self: start;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(205 31 54 / 0.08);
+  font: 600 0.75rem/1 var(--f-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+@keyframes lp-route-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (max-width: 40rem) {
+  /* On a phone the numbers on the map key into the list beneath; the
+     names stay in the list. */
+  .lp-route__pin span {
+    display: none;
+  }
+  
+}
+@media (min-width: 64rem) {
+  .lp-route__grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(21rem, 1fr);
+  }
+  .lp-route__map {
+    height: clamp(32rem, 74svh, 46rem);
+  }
+  /* The panel matches the map; a long list scrolls inside it. */
+  
+  
+}
+@media (prefers-reduced-motion: reduce) {
+  
+  .lp-route__places > li,
+  .lp-route__summary button {
+    animation: none;
+  }
+}
+.lp-route__state.is-outside span {
+  translate: 0 -50%;
+  color: var(--c-crimson);
+  text-shadow: 0 0 12px rgb(255 246 230 / 0.9);
+}
+.lp-route__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+  padding: 0.8rem 1.15rem;
+  border-radius: 999px;
+  background: var(--c-crimson);
+  font: 600 0.88rem/1 var(--f-display);
+  color: var(--c-paper);
+  transition: gap 0.3s var(--ease), background-color 0.3s var(--ease);
+}
+.lp-route__cta:hover {
+  gap: 0.8rem;
+  background: var(--c-deep, #8e1424);
+}
+.lp-route__cta svg {
+  width: 1rem;
+  height: 1rem;
+}
+/* On a phone and tablet the tabs come first, above the map, and the list
+   follows it as its own sheet. */
+

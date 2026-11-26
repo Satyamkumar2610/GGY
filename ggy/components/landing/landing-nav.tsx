@@ -1,19 +1,15 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { APPLY_HREF, CHAPTERS, chapterOf } from "@/lib/chapters";
+import { gsap } from "@/lib/gsap";
+import { EASE } from "@/lib/motion/tokens";
+import { lenis } from "@/lib/scroll";
+import { LEAVE } from "@/lib/page-events";
 
-const LINKS = [
-  { href: "#yatra", label: "The Yatra" },
-  { href: "#visits", label: "Key Visits" },
-  { href: "#programme", label: "Programme" },
-  { href: "#journey", label: "Journey" },
-  { href: "#alumni", label: "Alumni" },
-  { href: "#archive", label: "Past Editions" },
-  { href: "#questions", label: "FAQs" },
-];
-const MENU = [...LINKS, { href: "#connect", label: "Admissions" }];
-/** Where "Apply Now" leads until an application form is published: the admissions section. */
-const APPLY_HREF = "#connect";
+const LINKS = CHAPTERS;
 
 /** "dark" (crimson text) over light grounds, "light" (cream text) over dark grounds and photographs. */
 function toneOf(start: Element): "dark" | "light" {
@@ -31,41 +27,73 @@ function toneOf(start: Element): "dark" | "light" {
 
 /**
  * Floating nav: the Rashtram School of Public Leadership logo on the left,
- * the section links in the centre, "Apply Now" on the right. Its tone follows whatever sits under it: any element with
+ * the pages of the site in the centre (the one being read is marked), "Apply Now" on the right. Its tone follows whatever sits under it: any element with
  * data-nav="dark" (crimson text, for paper grounds) or data-nav="light"
  * (cream text, for photographs and crimson grounds).
  */
 export function LandingNav() {
   const ref = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(-1);
+  // The page being read is the one marked: the nav names pages, not sections.
+  const current = chapterOf(usePathname() ?? "/").href;
 
-  // Which nav section is being read: the last one whose start has crossed
-  // the middle of the window. An observer on a hairline at mid-screen, so
-  // nothing is measured while scrolling.
+  // A page change closes the menu (the curtain asks, as it rises).
   useEffect(() => {
-    const targets = LINKS.map((l) => document.querySelector(l.href));
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          const i = targets.indexOf(e.target);
-          if (e.isIntersecting) setActive(i);
-          // Left upward, back past its start: the section before it is current.
-          else if (e.boundingClientRect.top > 0) setActive((a) => (a === i ? i - 1 : a));
-        }
-      },
-      { rootMargin: "-50% 0px -50% 0px" },
-    );
-    targets.forEach((t) => t && io.observe(t));
-    return () => io.disconnect();
+    const close = () => setOpen(false);
+    window.addEventListener(LEAVE, close);
+    return () => window.removeEventListener(LEAVE, close);
   }, []);
+
+  // The menu opens as the React Bits StaggeredMenu does: two grounds slide
+  // in one after the other, then the panel, and its links rise and turn
+  // upright in sequence. Closing slides it all back at once.
+  // The page stays still under the open menu. (While a page changes, the
+  // transition owns scrolling and restarts it itself.)
+  useEffect(() => {
+    if (open) lenis()?.stop();
+    else if (!("pt" in document.documentElement.dataset)) lenis()?.start();
+  }, [open]);
+
+  useEffect(() => {
+    const el = menu.current;
+    if (!el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const layers = el.querySelectorAll("[data-sm-layer]");
+    const panel = el.querySelector("[data-sm-panel]");
+    const items = el.querySelectorAll("[data-sm-item]");
+    const foot = el.querySelectorAll("[data-sm-foot]");
+    const tl = gsap.timeline();
+    if (open) {
+      tl.fromTo(layers, { xPercent: 100 }, { xPercent: 0, duration: 0.5, ease: EASE.enter, stagger: 0.07 })
+        .fromTo(panel, { xPercent: 100 }, { xPercent: 0, duration: 0.65, ease: EASE.enter }, 0.15)
+        .fromTo(items, { yPercent: 140, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1, ease: EASE.enter, stagger: 0.08 }, 0.25)
+        .fromTo(foot, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, ease: EASE.enter, stagger: 0.06 }, 0.45);
+    }
+    return () => {
+      tl.kill();
+    };
+  }, [open]);
+
+  // Re-read the ground under the bar whenever a new page is shown.
+  useEffect(() => {
+    window.dispatchEvent(new Event("lp:tone"));
+  }, [current]);
 
   useEffect(() => {
     const nav = ref.current;
     if (!nav) return;
     let raf = 0;
+    let barH = nav.offsetHeight;
     const probe = () => {
       raf = 0;
+      // Past the top of the page the bar is always a solid sheet of paper
+      // with crimson type, whatever is under it: no layout read per frame.
+      if (window.scrollY > barH) {
+        nav.dataset.tone = "dark";
+        nav.dataset.glass = "dark";
+        return;
+      }
       const y = Math.min(nav.offsetHeight / 2, 40);
       const hits = document.elementsFromPoint(window.innerWidth / 2, y);
       let tone = nav.dataset.tone ?? "dark";
@@ -108,13 +136,17 @@ export function LandingNav() {
     };
     probe();
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const onResize = () => {
+      barH = nav.offsetHeight;
+      onScroll();
+    };
+    window.addEventListener("resize", onResize);
     // The hero changes its own tone as it zooms, without the page scrolling past it.
     window.addEventListener("lp:tone", onScroll);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("lp:tone", onScroll);
     };
   }, []);
@@ -128,17 +160,20 @@ export function LandingNav() {
 
   return (
     <header ref={ref} className="lp-nav" data-site-header data-tone="dark" data-open={open || undefined}>
-      <a href="#top" className="lp-nav__brand" aria-label="Rashtram School of Public Leadership, Rishihood University: back to top">
+      <Link href="/" className="lp-nav__brand" aria-label="Rashtram School of Public Leadership, Rishihood University: the Yatra’s home page">
         {/* eslint-disable-next-line @next/next/no-img-element -- two pre-sized logo variants swapped by tone */}
         <img src="/images/ggy27/brand/rashtram-color.png" alt="" width={900} height={271} className="lp-nav__logo lp-nav__logo--dark" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/ggy27/brand/rashtram-white.png" alt="" width={900} height={271} className="lp-nav__logo lp-nav__logo--light" />
-      </a>
-      <nav className="lp-nav__links" aria-label="Sections">
-        {LINKS.map((l, i) => (
-          <a key={l.href} href={l.href} className="lp-nav__link" aria-current={i === active ? "true" : undefined} onClick={() => setOpen(false)}>
+      </Link>
+      <nav className="lp-nav__links" aria-label="Pages">
+        {LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className="lp-nav__link" aria-current={l.href === current ? "page" : undefined}>
             {l.label}
-          </a>
+            {/* One mark, on the page being read: it slides to the next page's
+                name as the page changes (app/site.css, "Page change"). */}
+            {l.href === current ? <i className="lp-nav__mark" aria-hidden="true" /> : null}
+          </Link>
         ))}
       </nav>
       <div className="lp-nav__end">
@@ -157,12 +192,24 @@ export function LandingNav() {
           <i />
         </button>
       </div>
-      <div id="lp-menu" className="lp-menu" hidden={!open}>
-        {MENU.map((l, i) => (
-          <a key={l.href} href={l.href} style={{ "--i": i } as React.CSSProperties} onClick={() => setOpen(false)}>
-            {l.label}
+      <div ref={menu} id="lp-menu" className="lp-menu" hidden={!open} onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+        <i className="lp-menu__layer" data-sm-layer aria-hidden="true" />
+        <i className="lp-menu__layer" data-sm-layer aria-hidden="true" />
+        <div className="lp-menu__panel" data-sm-panel>
+          <ol className="lp-menu__list">
+            {LINKS.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} aria-current={l.href === current ? "page" : undefined}>
+                  <small>{l.n ? `Act ${l.n}` : "Home"}</small>
+                  <span data-sm-item>{l.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <a href={APPLY_HREF} className="lp-pill lp-pill--solid lp-menu__apply" data-sm-foot>
+            Apply Now
           </a>
-        ))}
+        </div>
       </div>
     </header>
   );

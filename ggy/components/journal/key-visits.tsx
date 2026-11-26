@@ -36,7 +36,7 @@ export function KeyVisits() {
           <p>Where delegates go and whom they meet. The visits for the 9th edition will be announced with its itinerary.</p>
         </Head>
 
-        <div className="x-kv__grid" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+        <div className="x-kv__grid" data-m-loop onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
           <ol className="x-kv__index" aria-label="Key visits">
             {keyVisits.map((v, i) => (
               <li key={v.name}>

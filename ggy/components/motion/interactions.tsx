@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { EASE } from "@/lib/motion/tokens";
 
 const FINE_MOTION = "(pointer: fine) and (prefers-reduced-motion: no-preference)";
 
@@ -124,14 +125,14 @@ export function Interactions() {
           label = next;
           if (next) {
             cursor.textContent = next;
-            gsap.to(cursor, { scale: 1, duration: 0.45, ease: "back.out(1.8)", overwrite: "auto" });
+            gsap.to(cursor, { scale: 1, duration: 0.45, ease: EASE.settle, overwrite: "auto" });
           } else {
-            gsap.to(cursor, { scale: 0, duration: 0.3, ease: "power2.in", overwrite: "auto" });
+            gsap.to(cursor, { scale: 0, duration: 0.3, ease: EASE.exit, overwrite: "auto" });
           }
         }
       };
       const onDown = () => label && gsap.to(cursor, { scale: 0.82, duration: 0.2, overwrite: "auto" });
-      const onUp = () => label && gsap.to(cursor, { scale: 1, duration: 0.35, ease: "back.out(2)", overwrite: "auto" });
+      const onUp = () => label && gsap.to(cursor, { scale: 1, duration: 0.35, ease: EASE.settle, overwrite: "auto" });
       const onLeave = () => {
         release();
         label = null;

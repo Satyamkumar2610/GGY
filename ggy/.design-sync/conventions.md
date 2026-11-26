@@ -11,7 +11,7 @@ const { SiteShell, Act, Head, Button, Value, photos } = window.Ggy;
 <SiteShell>{/* sections in page order */}</SiteShell>
 ```
 
-Full sections (`LandingHero`, `Departure`, `Field`, `YatraFlight`, `Coda`, `Stages`, `Programme`, `Decade`, `Ledger`, `FieldGallery`, `People`, `After`, `Questions`, `ComeAndSee`, `Joining`, `LandingFooter`) take no props and render their own copy and photographs. Put them directly inside `SiteShell`. Open a new part of the page with `Act`.
+Full sections (`LandingHero`, `Departure`, `Field`, `YatraFlight`, `Coda`, `Stages`, `Programme`, `InteractLearn`, `Decade`, `Ledger`, `FieldGallery`, `People`, `Voices`, `Questions`, `ComeAndSee`, `Joining`, `LandingFooter`) take no props and render their own copy and photographs. Put them directly inside `SiteShell`. Open a new part of the page with `Act`.
 
 ## 2. Grounds and containers (CSS classes)
 

@@ -1,0 +1,641 @@
+/* =====================================================================
+   The site as pages: what carries the reader from one page to the next.
+
+   Change    ::view-transition  the page being left sinks back onto deep
+                         crimson; the next rises over it as a domed sheet.
+                         (components/site/page-transition.tsx)
+   Menu      .lp-menu    small screens: grounds slide in one after another,
+                         then the panel; the pages rise into it.
+                         (components/landing/landing-nav.tsx)
+   Index     .x-chapters the home page's five chapters, a flowing menu.
+                         (components/site/chapter-index.tsx)
+   Close     .x-next     the foot of each chapter: the next one, announced
+                         the way the curtain announces it.
+                         (components/site/next-chapter.tsx)
+   ===================================================================== */
+
+/* ---- Page change ------------------------------------------------- */
+
+/* The page being left sinks back onto deep crimson; the next rises over it
+   as a sheet with a domed leading edge (components/site/page-transition.tsx).
+   The bar keeps its own layer, so it never moves with either page. */
+.lp-nav {
+  view-transition-name: site-nav;
+}
+::view-transition {
+  background: #8e1424;
+}
+::view-transition-group(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  transform-origin: 50% 0%;
+  animation: page-sink 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* The sheet is clipped to its dome, and the dome flattens as it lands. */
+::view-transition-new(root) {
+  animation: page-rise 0.8s cubic-bezier(0.7, 0, 0.2, 1) 0.05s both;
+}
+@keyframes page-sink {
+  to {
+    transform: translateY(-2vh) scale(0.93);
+    clip-path: inset(0 round 1.6rem);
+    filter: brightness(0.5) saturate(0.85);
+  }
+}
+@keyframes page-rise {
+  from {
+    transform: translateY(100%);
+    clip-path: inset(0 round 50% 50% 0 0 / 16vh 16vh 0 0);
+  }
+  55% {
+    clip-path: inset(0 round 50% 50% 0 0 / 9vh 9vh 0 0);
+  }
+  to {
+    transform: none;
+    clip-path: inset(0 round 50% 50% 0 0 / 0 0 0 0);
+  }
+}
+/* The bar crossfades its tone quickly, ahead of the page. */
+::view-transition-group(site-nav) {
+  animation-duration: 0.45s;
+}
+/* The nav's mark slides from one page's name to the next. */
+::view-transition-group(nav-mark) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* A doorway print flies into the next act's centre print. Cropped, never
+   stretched, while its shape changes. */
+::view-transition-group(chapter-print) {
+  z-index: 2;
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+}
+::view-transition-old(chapter-print),
+::view-transition-new(chapter-print) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---- Menu ----------------------------------------------------------- */
+
+/* Inside the bar's own layer, below its logo and button. */
+.lp-menu {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgb(50 5 12 / 0.32);
+}
+.lp-menu[hidden] {
+  display: none;
+}
+.lp-menu__layer,
+.lp-menu__panel {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: min(100%, 34rem);
+}
+.lp-menu__layer {
+  background: #8e1424;
+}
+.lp-menu__layer + .lp-menu__layer {
+  background: var(--c-paper);
+}
+.lp-menu__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  padding: calc(var(--nav-h) + 2rem) var(--edge) 2.5rem;
+  overflow-y: auto;
+  background: var(--c-crimson);
+  color: var(--c-paper);
+}
+.lp-menu__list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-menu__list a {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  overflow: hidden;
+  border-bottom: 1px solid rgb(255 238 211 / 0.16);
+}
+.lp-menu__list small {
+  flex: 0 0 4.2rem;
+  font: 600 0.75rem / 1 var(--f-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.lp-menu__list span {
+  display: inline-block;
+  font: 300 clamp(2.1rem, 1.4rem + 3.4vw, 3.2rem) / 1.08 var(--f-serif);
+  letter-spacing: -0.03em;
+  transform-origin: 0 100%;
+}
+.lp-menu__list a[aria-current] span {
+  font-style: italic;
+}
+.lp-menu__list a[aria-current] small::after {
+  content: " ·";
+}
+.lp-menu__apply.lp-pill {
+  align-self: flex-start;
+  border-color: var(--c-paper);
+  background: var(--c-paper);
+  color: var(--c-crimson);
+}
+/* While the menu is open the bar sits on its crimson panel. */
+.lp-nav[data-open] {
+  --tone: var(--c-on-dark);
+}
+.lp-nav[data-open]::before {
+  opacity: 0;
+}
+.lp-nav[data-open] .lp-nav__logo--dark {
+  opacity: 0;
+}
+.lp-nav[data-open] .lp-nav__logo--light {
+  opacity: 1;
+}
+.lp-nav[data-open] .lp-nav__end .lp-pill--apply {
+  visibility: hidden;
+}
+
+/* ---- Index: the five chapters on the home page ---------------------- */
+
+.x-chapters {
+  padding-bottom: 0;
+}
+.x-chapters__menu {
+  height: clamp(25rem, 66svh, 40rem);
+  margin-top: clamp(2.5rem, 5vw, 4rem);
+  border-bottom: 1px solid rgb(255 238 211 / 0.24);
+}
+.x-chapters .flowing-menu__link {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-inline: var(--edge);
+  gap: clamp(1rem, 3vw, 3rem);
+}
+/* No numbers: the acts are named at the right. */
+.x-chapters .flowing-menu__index {
+  display: none;
+}
+.x-chapters .flowing-menu__label {
+  font: 300 clamp(2rem, 46cqh, 7.5rem) / 1.05 var(--f-serif);
+  letter-spacing: -0.035em;
+}
+.x-chapters .flowing-menu__meta {
+  font: 600 0.75rem / 1 var(--f-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.78;
+}
+.x-chapters .flowing-menu__arrow {
+  opacity: 0.8;
+}
+.x-chapters .flowing-menu__part-text {
+  font-family: var(--f-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.x-chapters .flowing-menu__link:focus-visible {
+  outline-color: var(--c-paper);
+}
+
+/* ---- Close: the next chapter ---------------------------------------- */
+
+.x-next {
+  position: relative;
+  padding: clamp(5rem, 10vw, 9rem) var(--edge) clamp(2rem, 3.5vw, 3rem);
+  background: var(--c-crimson);
+  color: var(--c-paper);
+}
+.x-next__link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title print"
+    "go print";
+  align-items: end;
+  column-gap: clamp(2rem, 6vw, 6rem);
+}
+.x-next .x-next__title {
+  grid-area: title;
+  margin: 0;
+  padding-bottom: 0.08em;
+}
+.x-next .x-next__title-text {
+  display: block;
+  font: 300 clamp(3rem, 1rem + 7.2vw, 9.5rem) / 0.98 var(--f-serif);
+  letter-spacing: -0.035em;
+  text-align: left;
+}
+.x-next__go {
+  grid-area: go;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 3.25rem;
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  padding: 0 1.6rem;
+  border-radius: 999px;
+  background: var(--c-paper);
+  color: var(--c-crimson);
+  font: 500 0.95rem / 1 var(--f-sans);
+  transition: gap 0.5s var(--ease);
+}
+.x-next__go svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.x-next__link:hover .x-next__go {
+  gap: 1.15rem;
+}
+.x-next__print {
+  grid-area: print;
+  position: relative;
+  width: clamp(12rem, 21vw, 19rem);
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 1.6rem;
+  background: #8e1424;
+  box-shadow: 0 30px 60px -30px rgb(50 5 12 / 0.55);
+}
+.x-next__print img {
+  transform: scale(1.04);
+  transition: transform 1.4s var(--ease);
+}
+.x-next__link:hover .x-next__print img {
+  transform: scale(1.12);
+}
+.x-next__link:focus-visible {
+  outline: 2px solid var(--c-paper);
+  outline-offset: 0.75rem;
+}
+.x-next__stops {
+  margin-top: clamp(3.5rem, 7vw, 6rem);
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 238 211 / 0.24);
+}
+.x-next__stops ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem clamp(1.25rem, 3vw, 3rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.x-next__stops a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  font: 500 0.9rem / 1.2 var(--f-sans);
+  opacity: 0.72;
+  transition: opacity 0.3s var(--ease);
+}
+.x-next__stops a:hover,
+.x-next__stops a[aria-current] {
+  opacity: 1;
+}
+.x-next__stops b {
+  font: italic 400 1.1rem / 1 var(--f-serif);
+}
+.x-next__stops a[aria-current] span {
+  text-decoration: underline 1px;
+  text-underline-offset: 0.35em;
+}
+@media (max-width: 47.99rem) {
+  .x-next__link {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "print"
+      "title"
+      "go";
+  }
+  .x-next__print {
+    width: 8.5rem;
+    margin-bottom: 2rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .x-next__print img,
+  .x-next__go {
+    transition: none;
+  }
+}
+@media (max-width: 40rem) {
+  .x-chapters .flowing-menu__label {
+    font-size: clamp(1.9rem, 9vw, 2.6rem);
+  }
+}
+
+/* =====================================================================
+   States in their own hand, and the components made plain
+   ===================================================================== */
+
+/* ---- Journey: each state's name, in its own script ------------------
+   Gujarati for Gujarat, Marathi (Devanagari) for Maharashtra, Konkani
+   (Devanagari) for Goa, set in Anek. It heads the state's stops as a
+   masthead, large and close-set, and rises into the tabs' rule above it.
+   Indic scripts are never tracked tight: their joins would break. */
+.lp-route__plate {
+  display: grid;
+  gap: 0.35rem;
+  margin: -0.35rem 0 1.4rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid rgb(205 31 54 / 0.14);
+}
+.lp-route__native {
+  margin: 0;
+  font-family: var(--font-anek-devanagari), var(--f-display);
+  font-weight: 560;
+  font-variation-settings: "wdth" 85;
+  font-size: clamp(3.4rem, 2rem + 3.4vw, 5.6rem);
+  /* Room under the line for the vowel signs that hang below it. */
+  line-height: 1.12;
+  letter-spacing: 0;
+  color: var(--c-crimson);
+  animation: lp-native-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.lp-route__native[lang="gu"],
+.lp-route__native [lang="gu"] {
+  font-family: var(--font-anek-gujarati), var(--f-display);
+}
+.lp-route__native.is-three {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.9rem;
+  font-size: clamp(2rem, 1.2rem + 1.8vw, 3rem);
+  line-height: 1.05;
+}
+.lp-route__native.is-three span + span::before {
+  content: "";
+  display: inline-block;
+  width: 1.4rem;
+  height: 1px;
+  margin-right: 0.9rem;
+  vertical-align: 0.3em;
+  background: currentColor;
+  opacity: 0.45;
+}
+@keyframes lp-native-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25em);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    clip-path: inset(0 0 -10% 0);
+  }
+}
+.lp-route__plate .lp-route__kicker {
+  margin: 0;
+}
+
+/* The panel sits on the paper, not in a card: the tabs on one hairline,
+   the places below, the photograph-filled map the only framed thing. */
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-route__native {
+    animation: none;
+  }
+}
+
+/* ---- Field visits: an index, not a pill ----------------------------- */
+.lp .x-prog__list {
+  gap: 0;
+  border-top: 1px solid var(--j-hair);
+}
+.lp .x-prog__item {
+  min-height: 4.1rem;
+  padding: 0.9rem 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--j-hair);
+  color: #8e1424;
+  transition: color 0.35s var(--ease);
+}
+.lp .x-prog__item:hover,
+.lp .x-prog__item[aria-pressed="true"] {
+  background: none;
+  color: var(--c-crimson);
+}
+/* The mark of the part in front: a rule along its foot, which slides. */
+.lp .x-prog__hl {
+  inset: auto 0 -1px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--c-crimson);
+  background-image: none;
+  box-shadow: none;
+}
+.lp .x-prog__item[aria-pressed="true"] .x-prog__n {
+  color: var(--c-crimson);
+}
+.lp .x-prog__name {
+  transition: transform 0.5s var(--ease);
+}
+.lp .x-prog__item[aria-pressed="true"] .x-prog__name {
+  transform: translateX(0.35rem);
+}
+.lp .x-prog__detail {
+  min-height: 9.5rem;
+  margin-top: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.lp .x-prog__detail::before {
+  content: none;
+}
+
+/* ---- Key visits: the names on one line ------------------------------ */
+.lp .x-prog__n {
+  font-variant-numeric: tabular-nums;
+}
+.x-kv__n {
+  flex: 0 0 1.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Journey, all three: the states as ruled rows, not cards. */
+.lp-route__summary {
+  gap: 0;
+}
+.lp-route__summary li:first-child button {
+  padding-top: 0;
+}
+.lp-route__summary button {
+  border: 0;
+  border-bottom: 1px solid rgb(205 31 54 / 0.14);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 1rem 0;
+}
+.lp-route__summary button:hover {
+  background: none;
+}
+.lp-route__summary button b {
+  transition: transform 0.45s var(--ease);
+}
+.lp-route__summary button:hover b {
+  transform: translateX(0.35rem);
+}
+
+/* ---- Journey: a walk down the coast ---------------------------------
+   The map is pinned beside the reading column; each state is a block in
+   the column, and the map follows whichever block is mid-screen
+   (components/landing/yatra-flight.tsx). */
+.lp-route__stick {
+  display: grid;
+  gap: 1rem;
+}
+.lp-route__map {
+  border-radius: 2px;
+  box-shadow: none;
+  outline: 1px solid rgb(205 31 54 / 0.25);
+}
+.lp-route__steps ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lp-route__steps button {
+  position: relative;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 0.875rem / 1 var(--f-display);
+  color: #8e1424;
+  cursor: pointer;
+}
+.lp-route__steps button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.55rem;
+  height: 2px;
+  background: var(--c-crimson);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease);
+}
+.lp-route__steps button[aria-current] {
+  color: var(--c-crimson);
+}
+.lp-route__steps button[aria-current]::after {
+  transform: scaleX(1);
+}
+.lp-route__steps button:focus-visible {
+  outline: 2px solid var(--c-crimson);
+  outline-offset: 3px;
+}
+.lp-route__read {
+  display: grid;
+}
+/* Each state takes most of a screen, so the map holds on it while it is read. */
+.lp-route__block {
+  padding: clamp(2.5rem, 8svh, 5rem) 0;
+  border-top: 1px solid rgb(205 31 54 / 0.25);
+}
+.lp-route__block:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.lp-route__name {
+  margin: 0.25rem 0 0.5rem;
+  font: 400 clamp(2rem, 1.2rem + 2vw, 3rem) / 1 var(--f-serif);
+  letter-spacing: -0.02em;
+  color: var(--c-crimson);
+}
+.lp-route__native {
+  transition: opacity 0.6s var(--ease), translate 0.6s var(--ease);
+}
+@media (min-width: 64rem) {
+  .lp-route__grid {
+    grid-template-columns: minmax(0, 1.45fr) minmax(22rem, 1fr);
+    align-items: start;
+    column-gap: clamp(2rem, 4vw, 4rem);
+  }
+  .lp-route__stick {
+    position: sticky;
+    top: calc(var(--nav-h, 4.5rem) + 1.5rem);
+  }
+  .lp-route__map {
+    height: calc(100svh - var(--nav-h, 4.5rem) - 7.5rem);
+  }
+  .lp-route__block {
+    min-height: 72svh;
+  }
+  .lp-route__block.is-all {
+    min-height: 60svh;
+  }
+}
+/* On a phone the map is pinned at the top, shorter, and the column scrolls under it. */
+@media (max-width: 63.99rem) {
+  .lp-route__stick {
+    position: sticky;
+    z-index: 2;
+    top: var(--nav-h, 4rem);
+    padding-bottom: 0.5rem;
+    background: var(--c-paper);
+  }
+  .lp-route__map {
+    height: 38svh;
+  }
+  .lp-route__block {
+    min-height: 0;
+  }
+}
+
+/* ---- Motion tokens (mirrors lib/motion/tokens.ts) ------------------ */
+:root {
+  --m-enter: cubic-bezier(0.22, 1, 0.36, 1); /* "land" */
+  --m-exit: cubic-bezier(0.32, 0, 0.67, 0); /* power2.in */
+  --m-move: cubic-bezier(0.7, 0, 0.2, 1); /* "swing" */
+  --m-fast: 0.25s;
+  --m-base: 0.6s;
+  --m-slow: 1.1s;
+  --m-cinema: 1.8s;
+}
+
+/* ---- Motion discipline ---------------------------------------------
+   Anything that plays by itself is paused while it is off screen (the kit
+   sets data-m-paused, lib/motion/kit.ts); inline play states included. */
+[data-m-paused],
+[data-m-paused] * {
+  animation-play-state: paused !important;
+}
+
+/* One press response for every button and pill. */
+.lp :is(.lp-pill, .lp-route__cta, .lp-route__steps button, .x-faces__arrow, .x-year__btn, .lp-hero__link):active {
+  scale: 0.97;
+  transition: scale 0.12s var(--ease);
+}

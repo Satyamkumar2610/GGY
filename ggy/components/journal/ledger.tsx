@@ -1,23 +1,45 @@
 "use client";
 
-import { useRef } from "react";
-import { Footprints, NotebookPen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { NotebookPen } from "lucide-react";
 import { CONCEPT_NOTE, itinerary8, previousEdition } from "@/content/ggy";
-import { gsap, MOTION_QUERIES, useGSAP } from "@/lib/gsap";
+import { project } from "@/lib/atlas";
+import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { EASE } from "@/lib/motion/tokens";
 import { NoteRef } from "../primitives";
 import { Head } from "./head";
+import { RouteMap } from "./route-map";
 
-const LAST = itinerary8.length - 1;
+/** Where each day's city lies (public coordinates), for the route map. */
+const AT: Record<string, [number, number, "r" | "l" | "t" | "b"]> = {
+  Sonipat: [77.02, 28.99, "r"],
+  Delhi: [77.21, 28.61, "r"],
+  Lucknow: [80.95, 26.85, "l"],
+  Prayagraj: [81.85, 25.44, "l"],
+  Varanasi: [82.97, 25.32, "b"],
+  Ayodhya: [82.2, 26.8, "t"],
+  Deoria: [83.78, 26.5, "r"],
+};
+const PLACES = itinerary8.map((d) => ({ name: d.city, lon: AT[d.city][0], lat: AT[d.city][1], side: AT[d.city][2] }));
+
+/** How far along the drawn route each day's city lies (0 to 1), by the hops between them. */
+const ALONG = (() => {
+  const p = PLACES.map((x) => project(x.lon, x.lat));
+  const hops = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1]));
+  const total = hops.reduce((a, b) => a + b, 0) || 1;
+  let run = 0;
+  return [0, ...hops.map((h) => (run += h) / total)];
+})();
 
 /**
- * The 8th edition, day by day, from the concept note. On large screens the
- * section holds still and the nine days travel past as a line of cards; a
- * railway runs along the top with a train that keeps pace with the reader
- * and lights each stop as it is reached. Elsewhere the cards scroll sideways
- * on their own and the railway is a still key.
+ * The 8th edition, day by day, from the concept note: a route map pinned
+ * beside the reading column, and the nine days set as an itinerary under it.
+ * As each day reaches the middle of the screen its city is marked and the
+ * line is drawn on to it, along the real road, never a straight rail.
  */
 export function Ledger() {
   const root = useRef<HTMLElement>(null);
+  const [active, setActive] = useState(0);
   const facts: [string, string][] = [
     ["Route", previousEdition.route],
     ["Delegates", previousEdition.delegates],
@@ -25,57 +47,33 @@ export function Ledger() {
     ["Yatra leader", previousEdition.yatraLeader],
   ];
 
+  // Only a change of day sets state; the scroll itself writes nothing.
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-      mm.add(MOTION_QUERIES.desktop, () => {
-        const el = root.current!;
-        const stage = el.querySelector<HTMLElement>("[data-trip-stage]")!;
-        const track = el.querySelector<HTMLElement>("[data-trip-track]")!;
-        const train = el.querySelector<HTMLElement>("[data-trip-train]")!;
-        const rail = train.parentElement!;
-        const stops = gsap.utils.toArray<HTMLElement>("[data-stop]", el);
-        const cards = gsap.utils.toArray<HTMLElement>("[data-trip-day]", el);
-        stage.setAttribute("data-pinned", "");
-
-        const distance = () => Math.max(0, track.scrollWidth - stage.clientWidth);
-        let current = -1;
-        const light = (i: number) => {
-          if (i === current) return;
-          current = i;
-          stops.forEach((s, k) => {
-            s.toggleAttribute("data-on", k === i);
-            s.toggleAttribute("data-past", k < i);
-          });
-          cards.forEach((c, k) => c.toggleAttribute("data-on", k === i));
-        };
-        light(0);
-
-        const tl = gsap.timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: {
-            trigger: stage,
-            start: "top top",
-            end: () => `+=${distance()}`,
-            pin: true,
-            scrub: 0.5,
-            anticipatePin: 1,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => light(Math.round(self.progress * LAST)),
-          },
-        });
-        tl.to(track, { x: () => -distance() }, 0).fromTo(train, { x: 0 }, { x: () => rail.clientWidth, force3D: true }, 0);
-
-        return () => {
-          stage.removeAttribute("data-pinned");
-          stops.forEach((s) => s.removeAttribute("data-on"));
-          cards.forEach((c) => c.removeAttribute("data-on"));
-        };
+      gsap.utils.toArray<HTMLElement>("[data-day]").forEach((el) => {
+        const i = Number(el.dataset.day);
+        ScrollTrigger.create({ trigger: el, start: "top 55%", end: "bottom 55%", onToggle: (self) => self.isActive && setActive(i) });
       });
-      return () => mm.revert();
     },
     { scope: root },
   );
+
+  // The line is drawn on to the day in hand (set, not drawn, the first time).
+  const first = useRef(true);
+  useEffect(() => {
+    const line = root.current?.querySelector("[data-route-line]");
+    if (!line) return;
+    const to = `0% ${(ALONG[active] * 100).toFixed(2)}%`;
+    if (first.current || !window.matchMedia(MOTION_QUERIES.any).matches) {
+      first.current = false;
+      gsap.set(line, { drawSVG: to });
+      return;
+    }
+    const tw = gsap.to(line, { drawSVG: to, duration: 0.9, ease: EASE.move, overwrite: true });
+    return () => {
+      tw.kill();
+    };
+  }, [active]);
 
   return (
     <section ref={root} id="itinerary" className="j-sec j-paper x-trip" data-nav="dark" data-j-station="itinerary" data-arch aria-labelledby="itinerary-title">
@@ -97,54 +95,28 @@ export function Ledger() {
         </dl>
       </div>
 
-      <div className="x-trip__stage" data-trip-stage>
-        <div className="j-wrap x-trip__rail-wrap">
-          <div className="x-rail" aria-hidden="true">
-            <i className="x-rail__track" />
-            <ol className="x-rail__stops">
-              {itinerary8.map((d) => (
-                <li key={d.day} className="x-rail__stop" data-stop>
-                  <i />
-                  <span className="x-rail__day">Day {d.day}</span>
-                  <span className="x-rail__city">{d.city}</span>
-                </li>
-              ))}
-            </ol>
-            <span className="x-rail__train" data-trip-train>
-              <svg viewBox="0 0 64 26">
-                <rect x="1" y="4" width="26" height="16" rx="4" className="car" />
-                <rect x="31" y="2" width="31" height="18" rx="6" className="engine" />
-                <rect x="5" y="8" width="7" height="6" rx="1.5" className="win" />
-                <rect x="15" y="8" width="7" height="6" rx="1.5" className="win" />
-                <rect x="36" y="6" width="9" height="7" rx="1.5" className="win" />
-                <rect x="55" y="7" width="5" height="5" rx="2.5" className="lamp" />
-                <circle cx="8" cy="22" r="3" />
-                <circle cx="20" cy="22" r="3" />
-                <circle cx="38" cy="22" r="3" />
-                <circle cx="54" cy="22" r="3" />
-              </svg>
-            </span>
-          </div>
+      <div className="j-wrap x-trip__grid">
+        <div className="x-trip__map">
+          <RouteMap isos={["IN-HR", "IN-DL", "IN-UP"]} places={PLACES} active={active} label="The route of the 8th edition: Sonipat, Delhi, Lucknow, Prayagraj, Varanasi, Ayodhya, Deoria and back to Lucknow." />
+          <p className="x-trip__now" aria-live="polite">
+            Day {itinerary8[active].day} · {itinerary8[active].city}
+          </p>
         </div>
 
-        <ol className="x-trip__track" data-trip-track>
-          {itinerary8.map((d) => (
-            <li key={d.day} className={`x-day${d.field ? " x-day--wide" : ""}`} data-trip-day>
-              <header className="x-day__head">
-                <div>
-                  <p className="x-day__date">
-                    Day {d.day} · {d.date}
-                  </p>
-                  <h3 className="x-day__city">{d.city}</h3>
-                </div>
-              </header>
-              <div className="x-day__body">
+        <ol className="x-trip__days">
+          {itinerary8.map((d, i) => (
+            <li key={d.day} className={`x-day${i === active ? " is-on" : ""}`} data-day={i}>
+              <p className="x-day__n" aria-hidden="true">
+                {d.day}
+              </p>
+              <div className="x-day__text">
+                <p className="x-day__date">
+                  Day {d.day} · {d.date}
+                </p>
+                <h3 className="x-day__city">{d.city}</h3>
                 <ul className="x-day__agenda">
                   {d.agenda.map((a) => (
-                    <li key={a}>
-                      <Footprints aria-hidden="true" strokeWidth={1.6} />
-                      <span>{a}</span>
-                    </li>
+                    <li key={a}>{a}</li>
                   ))}
                 </ul>
                 {d.field ? (
@@ -159,10 +131,6 @@ export function Ledger() {
               </div>
             </li>
           ))}
-          <li className="x-day x-day--end" aria-hidden="true">
-            <p>Journey&rsquo;s end</p>
-            <span>Lucknow, 31 March</span>
-          </li>
         </ol>
       </div>
     </section>

@@ -50,32 +50,31 @@
 
 /* ---- Type ---------------------------------------------------------- */
 
-/* Titles speak in the opening's voice: capitals in Anek, then the phrase
-   that carries the line in Gambetta italic, as on the cover. */
+/* Titles are set as one sentence in Garamond, sentence case; the phrase
+   that carries it turns italic inside the line rather than stacking under
+   capitals. Montserrat is kept for labels, figures' captions and the UI. */
 .lp :is(.j-wrap, .fp-stage) .j-title {
   margin: 0;
-  font-family: var(--f-display);
-  font-weight: 750;
-  font-variation-settings: "wdth" 100;
-  font-size: clamp(2.1rem, 4.5vw, 4.4rem);
-  line-height: 0.94;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
+  font-family: var(--f-serif);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 1.2rem + 3.4vw, 4.75rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-transform: none;
   text-wrap: balance;
   color: var(--c-crimson);
 }
 .lp :is(.j-wrap, .fp-stage) .j-title span {
-  display: block;
+  display: inline;
 }
 .lp :is(.j-wrap, .fp-stage) .j-title em {
-  display: block;
-  margin-top: 0.04em;
+  display: inline;
   font-family: var(--f-serif);
   font-style: italic;
   font-weight: 400;
-  font-size: 1.16em;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  font-size: 1em;
+  line-height: inherit;
+  letter-spacing: -0.015em;
   text-transform: none;
   color: var(--c-saffron);
 }
@@ -87,7 +86,7 @@
   color: var(--c-on-dark);
 }
 .lp .j-wrap .j-title--sub {
-  font-size: clamp(1.7rem, 3.1vw, 3rem);
+  font-size: clamp(1.75rem, 1rem + 2vw, 3rem);
 }
 /* A footnote dagger that qualifies a title, set on the line beneath it. */
 .lp .j-wrap .j-title__aside {
@@ -97,12 +96,11 @@
 }
 .lp .j-wrap .j-h3 {
   margin: 0;
-  font-family: var(--f-display);
-  font-weight: 520;
-  font-variation-settings: "wdth" 100;
-  font-size: clamp(1.35rem, 2vw, 1.85rem);
-  line-height: 1.12;
-  letter-spacing: -0.012em;
+  font-family: var(--f-serif);
+  font-weight: 500;
+  font-size: clamp(1.5rem, 2vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   color: var(--c-crimson);
 }
 .j-body {
@@ -137,10 +135,10 @@
 }
 .on-dark .j-body,
 .on-dark .j-note {
-  color: rgb(255 238 211 / 0.84);
+  color: #ffeed3;
 }
 .on-dark .j-meta {
-  color: rgb(255 238 211 / 0.7);
+  color: #ffeed3;
 }
 .on-dark .j-rule {
   background: var(--j-hair-dark);
@@ -491,7 +489,7 @@
   transition: opacity 400ms ease, translate 500ms var(--ease);
 }
 .j-rail__chip small {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   opacity: 0.65;
@@ -552,7 +550,7 @@
   font-family: var(--f-serif);
   font-size: clamp(1.3rem, 1.8vw, 1.65rem);
   line-height: 1.3;
-  color: rgb(255 238 211 / 0.88);
+  color: #ffeed3;
 }
 .j-band__map {
   width: 100%;
@@ -608,9 +606,6 @@
   transition: translate 0.5s var(--ease), color 0.4s ease;
 }
 @media (hover: hover) {
-  .j-stats:has(.j-stats__item:hover) .j-stats__item:not(:hover) {
-    opacity: 0.45;
-  }
   .j-stats__item:hover::before {
     transform: scaleX(1);
   }
@@ -624,13 +619,13 @@
 }
 .j-stats__value {
   margin: 0;
-  font-variant-numeric: tabular-nums lining-nums;
-  font-family: var(--f-display);
-  font-weight: 800;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-family: var(--f-serif);
+  font-weight: 400;
   /* Sized so "1000+" stays inside its fifth of the row. */
-  font-size: clamp(2.6rem, 4.2vw, 4.8rem);
+  font-size: clamp(3rem, 5vw, 5.6rem);
   line-height: 0.95;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   color: var(--c-on-dark);
 }
 .j-stats__label {
@@ -639,7 +634,7 @@
   font-style: italic;
   font-size: clamp(1.05rem, 1.3vw, 1.25rem);
   line-height: 1.25;
-  color: rgb(255 238 211 / 0.86);
+  color: #ffeed3;
 }
 @media (min-width: 48rem) {
   .j-stats {
@@ -657,7 +652,7 @@
 }
 
 /* The four words, one line across the whole grid. Their width is the
-   animation: see JournalMotion. */
+   animation: see the motion kit, lib/motion/kit.ts. */
 .j-words {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -873,7 +868,7 @@
   font-family: var(--f-sans);
   font-weight: 400;
   font-size: 0.875rem;
-  color: rgb(255 238 211 / 0.7);
+  color: #ffeed3;
 }
 .j-reel__ticks {
   display: none;
@@ -1113,10 +1108,6 @@
   /* With scroll motion each year gets room to be read while its route draws. */
   .js-motion .j-year {
     min-height: 30vh;
-    opacity: 0.4;
-  }
-  .js-motion .j-year[data-on] {
-    opacity: 1;
   }
 }
 
@@ -1594,15 +1585,6 @@
   }
 }
 
-/* ---- Come and see: every line on the left edge --------------------- */
-
-.lp .lp-connect__title .is-r {
-  text-align: left;
-}
-.lp .lp-connect__go {
-  align-self: flex-start;
-}
-
 /* ---- Joining ------------------------------------------------------- */
 
 .j-join__cta {
@@ -1947,6 +1929,49 @@
     width: 7rem;
     margin-top: 1.5rem;
   }
+  /* A compact pass: the stub sets its mark and fields beside the seal,
+     with a short barcode under both, so neither half has to stand tall. */
+  .j-pass.ticket {
+    grid-template-columns: 1fr 18rem;
+  }
+  .j-pass .j-pass__route {
+    font-size: clamp(1.9rem, 3.2vw, 3.1rem);
+  }
+  .j-pass .ticket-main {
+    padding: clamp(1.4rem, 2.2vw, 2rem) clamp(1.5rem, 2.6vw, 2.5rem);
+  }
+  .j-pass__fields {
+    padding-top: 1.5rem;
+  }
+  .j-pass .ticket-stub {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-content: center;
+    column-gap: 1rem;
+    padding: clamp(1.4rem, 2.2vw, 2rem) clamp(1.25rem, 2vw, 1.75rem);
+  }
+  .j-pass .ticket-stub dl {
+    grid-column: 1;
+    margin-top: 0.9rem;
+  }
+  .j-pass .ticket-stub dt:not(:first-child) {
+    margin-top: 0.6rem;
+  }
+  .j-pass .ticket-stub dd {
+    margin-top: 0.2rem;
+  }
+  .j-pass__seal {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 5rem;
+    margin: 0;
+  }
+  .j-pass .ticket-code {
+    grid-column: 1 / -1;
+    height: 2rem;
+    margin-top: 1.1rem;
+  }
 }
 
 /* Gujarat, Maharashtra and Goa on a ribbon, running between the map and the four words. */
@@ -1970,6 +1995,15 @@
   min-height: 36rem;
   overflow: hidden;
 }
+/* With motion, on large screens: the section is as tall as the strip's run
+   and the frame is sticky inside it (components/field-gallery.tsx). */
+.fs.x-film:has(.x-film__pin[data-sticky]) {
+  height: calc(100svh + var(--film-run, 0px));
+}
+.x-film__pin[data-sticky] {
+  position: sticky;
+  top: 0;
+}
 .x-film__track {
   display: flex;
   align-items: center;
@@ -1986,24 +2020,21 @@
 .x-film__title {
   margin: 0;
 }
+/* One Garamond sentence, as every section title is set. */
 .x-film__title span {
-  display: block;
-  font: 800 clamp(2.4rem, 4.6vw, 4.4rem) / 0.95 var(--f-display);
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  font: 400 clamp(2.6rem, 5vw, 4.75rem) / 1 var(--f-serif);
+  letter-spacing: -0.02em;
 }
 .x-film__title em {
-  display: block;
-  margin-top: 0.1em;
-  font: italic 400 clamp(2.6rem, 5.2vw, 5rem) / 0.95 var(--f-serif);
+  font: italic 400 clamp(2.6rem, 5vw, 4.75rem) / 1 var(--f-serif);
   letter-spacing: -0.02em;
-  color: var(--c-saffron-soft);
+  color: #ffeed3;
 }
 .x-film__help {
   max-width: 22rem;
   margin: clamp(1.25rem, 2.4vw, 2rem) 0 0;
   font: 400 clamp(0.98rem, 1.1vw, 1.08rem) / 1.55 var(--f-serif);
-  color: rgb(255 238 211 / 0.85);
+  color: #ffeed3;
 }
 .x-film__row {
   display: flex;
@@ -2072,12 +2103,12 @@
   max-width: 22rem;
   margin: 0.95rem 0 0;
   font: 400 0.98rem / 1.45 var(--f-serif);
-  color: rgb(255 238 211 / 0.88);
+  color: #ffeed3;
 }
 .x-film__n {
   flex: none;
   padding-top: 0.2rem;
-  font: 600 0.72rem / 1 var(--f-display);
+  font: 600 0.75rem / 1 var(--f-display);
   letter-spacing: 0.16em;
   color: var(--c-saffron-soft);
 }
@@ -2095,7 +2126,7 @@
   font: 600 0.78rem / 1 var(--f-display);
   letter-spacing: 0.16em;
   font-variant-numeric: tabular-nums;
-  color: rgb(255 238 211 / 0.7);
+  color: #ffeed3;
 }
 .x-film__count b {
   font-size: 1.15rem;
@@ -2178,7 +2209,7 @@
   max-width: 26rem;
   font-size: 0.95rem;
   line-height: 1.5;
-  color: rgb(255 238 211 / 0.8);
+  color: #ffeed3;
 }
 .fs .scroll-stack__inner {
   max-width: 64rem;

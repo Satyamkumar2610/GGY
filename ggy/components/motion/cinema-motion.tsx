@@ -1,14 +1,16 @@
 "use client";
 
+import type { RefObject } from "react";
 import { gsap, MOTION_QUERIES, useGSAP } from "@/lib/gsap";
+import { SCRUB } from "@/lib/motion/tokens";
 
 /**
  * The page's transitions between grounds (see app/cinema.css).
  * (Acts own their motion: see components/journal/act.tsx.)
  *
  * [data-arch]  Stacked pages. As a section arrives, the one before it falls
- *              behind: it slows to half the scroll speed, so it seems to stay
- *              where it is, shrinks a little and dims, while the new section
+ *              behind: it slows by no more than its own bottom padding,
+ *              shrinks a little and dims, while the new section
  *              slides up over it with a shadow along its top edge, like a
  *              page laid on a pile.
  *
@@ -16,8 +18,21 @@ import { gsap, MOTION_QUERIES, useGSAP } from "@/lib/gsap";
  * layer per section); nothing is measured per frame. Without motion the
  * sections simply follow one another.
  */
-export function CinemaMotion() {
+/**
+ * How far the page below may fall behind while it is covered. The new page
+ * covers exactly that much of its foot, so it is held to the page's own
+ * bottom padding: only empty ground is ever covered, never its last lines,
+ * captions or cards (a fall of half a screen hid the foot of every section).
+ */
+function lag(prev: HTMLElement) {
+  const pad = parseFloat(getComputedStyle(prev).paddingBottom) || 0;
+  return Math.min(window.innerHeight * 0.5, Math.max(pad - 8, 0));
+}
+
+export function CinemaMotion({ scope }: { scope: RefObject<HTMLElement | null> }) {
   useGSAP(() => {
+    const root = scope.current;
+    if (!root) return;
     const mm = gsap.matchMedia();
 
     mm.add(MOTION_QUERIES.any, () => {
@@ -42,7 +57,7 @@ export function CinemaMotion() {
         // and none at all before that.
         const tl = gsap.timeline({
           defaults: { ease: "none", immediateRender: false },
-          scrollTrigger: { trigger: next, start: "top bottom", end: "top top", scrub: 0.4 },
+          scrollTrigger: { trigger: next, start: "top bottom", end: "top top", scrub: SCRUB.drift },
           // The scrub eases in behind the scroll, so the reset waits for the
           // animation itself to come back to rest at its start.
           onUpdate: () => {
@@ -50,17 +65,17 @@ export function CinemaMotion() {
           },
         });
         tl
-          .fromTo(prev, { y: 0, scale: 1 }, { y: () => window.innerHeight * 0.5, scale: 0.95, force3D: true }, 0)
+          .fromTo(prev, { y: 0, scale: 1 }, { y: () => lag(prev), scale: 0.97, force3D: true }, 0)
           .fromTo(dim, { opacity: 0 }, { opacity: 1 }, 0);
       });
 
       return () => {
         made.forEach((d) => d.remove());
-        document.querySelectorAll(".stack-prev").forEach((el) => el.classList.remove("stack-prev"));
+        root.querySelectorAll(".stack-prev").forEach((el) => el.classList.remove("stack-prev"));
       };
     });
 
     return () => mm.revert();
-  });
+  }, { scope });
   return null;
 }

@@ -12,7 +12,7 @@ const STATS = [
   { value: "1000+", label: "Kms of Exploration" },
   { value: "3", label: "States" },
   { value: "40", label: "Handpicked Delegates" },
-].map((s) => ({ ...s, count: s.value.replace(/\D/g, "") }));
+];
 
 /* What each cover word stands for, in lines the brochure itself prints. */
 const WORD_LINES: Record<string, string> = {
@@ -52,9 +52,9 @@ export function Departure() {
       <div className="j-wrap">
         <dl className="j-stats" aria-label="The Yatra at a glance">
           {STATS.map((f) => (
-            <div key={f.label} className="j-stats__item">
+            <div key={f.label} className="j-stats__item" data-m-count-host>
               <dt className="j-stats__label">{f.label}</dt>
-              <dd className="j-stats__value" data-count={f.count}>
+              <dd className="j-stats__value" data-m="count">
                 {f.value}
               </dd>
             </div>

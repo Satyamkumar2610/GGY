@@ -16,6 +16,9 @@ if (typeof window !== "undefined") {
   // small physical overshoot.
   CustomEase.create("land", "M0,0 C0.12,0.82 0.24,1 1,1");
   CustomEase.create("swing", "M0,0 C0.7,0 0.2,1 1,1");
+  // A phone's address bar showing and hiding resizes the window on every
+  // scroll; re-measuring every trigger then is what makes scrubs jump.
+  ScrollTrigger.config({ ignoreMobileResize: true });
 }
 
 export const MOTION_QUERIES = {

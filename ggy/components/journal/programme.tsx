@@ -3,27 +3,27 @@
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Building2, Hammer, Lightbulb, Mic2, Route, Scale, type LucideIcon } from "lucide-react";
-import { BROCHURE, components } from "@/content/ggy";
-import { programmePhotos, type Pic } from "@/content/ggy27";
+import { ArrowDown, ArrowLeft, ArrowRight, Award, ClipboardList, Lightbulb, Presentation, Route, type LucideIcon } from "lucide-react";
+import { BROCHURE } from "@/content/ggy";
+import { certification, fieldWork } from "@/content/ggy27";
 import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { NoteRef } from "../primitives";
 import CardSwap, { Card, type CardSwapHandle } from "../CardSwap";
 import { Head } from "./head";
 
-/** One mark for each part, in the brochure's order. */
-const ICONS: LucideIcon[] = [Route, Hammer, Scale, Mic2, Lightbulb, Building2];
-
-/** Each part's own brochure photograph (the GGY'25 brochure images). */
-const DRESS: { photo: Pic; Icon: LucideIcon }[] = components.map((c, i) => ({ photo: programmePhotos[c.name], Icon: ICONS[i] }));
+/** One mark for each part, in order. */
+const ICONS: LucideIcon[] = [Route, ClipboardList, Lightbulb, Presentation];
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-const N = components.length;
+const N = fieldWork.length;
 
 /**
- * The six parts of the programme, as run in 2025: a deck of photographs
- * that deals itself one card at a time (drag, click or use the arrows), and
- * beside it an index that follows the card in front and carries its text.
+ * Field Visits & Project Experience: the hands-on half of the programme.
+ * A deck of the brochure's photographs that deals itself one card at a time
+ * as the section is scrolled (drag, click or use the arrows too), and beside
+ * it an index that follows the card in front and carries its text. Below,
+ * the certificate the field work leads to, and a link to the field notes
+ * from 2025 further down the page.
  */
 export function Programme() {
   const root = useRef<HTMLElement>(null);
@@ -78,21 +78,21 @@ export function Programme() {
     { scope: root },
   );
 
-  const active = components[front];
+  const active = fieldWork[front];
 
   return (
-    <section ref={root} id="programme" className="j-sec j-paper x-prog" data-arch data-nav="dark" aria-labelledby="programme-title">
+    <section ref={root} id="programme" className="j-sec j-paper x-prog" data-arch data-nav="dark" data-j-station="programme" aria-labelledby="programme-title">
       <div className="j-wrap">
-        <Head id="programme-title" title="Six parts of the programme" em="as run in 2025">
-          <p>As the {BROCHURE} describes them. The programme for the upcoming edition will be confirmed with its dates.</p>
+        <Head id="programme-title" title="Field visits &" em="project experience">
+          <p>Out of the lecture hall and into the places where policy is carried out: sites, offices and villages, with work to do in each. As the {BROCHURE} describes it.</p>
         </Head>
 
         <div className="x-prog__grid" data-prog-grid>
           <div className="x-prog__index">
             <ol className="x-prog__list">
-              {components.map((c, i) => {
+              {fieldWork.map((c, i) => {
                 const on = i === front;
-                const { Icon } = DRESS[i];
+                const Icon = ICONS[i];
                 return (
                   <li key={c.name}>
                     <button type="button" className="x-prog__item" aria-pressed={on} onClick={() => goTo(i)}>
@@ -140,14 +140,15 @@ export function Programme() {
               verticalDistance={58}
               delay={5200}
               autoplay={false}
-              skewAmount={4}
+              skewAmount={0}
               visibleCards={4}
               cardRadius={22}
               onChange={onChange}
-              ariaLabel="The six parts of the programme, as photographs"
+              ariaLabel="Field visits and project experience, as photographs"
             >
-              {components.map((c, i) => {
-                const { photo, Icon } = DRESS[i];
+              {fieldWork.map((c, i) => {
+                const { photo } = c;
+                const Icon = ICONS[i];
                 return (
                   <Card key={c.name} className="x-prog__card">
                     <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 64rem) 540px, 90vw" quality={80} className="object-cover" draggable={false} />
@@ -161,6 +162,19 @@ export function Programme() {
                 );
               })}
             </CardSwap>
+          </div>
+
+          <div className="x-prog__foot">
+            <p className="x-prog__cert">
+              <Award aria-hidden="true" strokeWidth={1.5} />
+              <span>
+                <b>GGY Certification.</b> {certification}
+              </span>
+            </p>
+            <a href="/past-editions#itinerary" className="x-prog__more">
+              Read the field notes from 2025
+              <ArrowDown aria-hidden="true" strokeWidth={1.6} />
+            </a>
           </div>
         </div>
       </div>

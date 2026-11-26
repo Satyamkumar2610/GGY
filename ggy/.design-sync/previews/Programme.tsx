@@ -1,4 +1,4 @@
 import "./_still";
 import { Programme } from "ggy";
 
-export const SixPartsOfTheProgramme = () => <Programme />;
+export const FieldVisitsAndProjectExperience = () => <Programme />;

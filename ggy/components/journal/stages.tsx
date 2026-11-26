@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { learningJourney } from "@/content/ggy";
 import { gsap, MOTION_QUERIES, useGSAP } from "@/lib/gsap";
+import { SCRUB } from "@/lib/motion/tokens";
 import { Head } from "./head";
 
 const N = learningJourney.length;
@@ -68,7 +69,7 @@ export function Stages() {
           a: N - 1 + 0.5,
           ease: "none",
           onUpdate: render,
-          scrollTrigger: { trigger: "[data-reel-track]", start: "top top", end: "bottom bottom", scrub: 0.35 },
+          scrollTrigger: { trigger: "[data-reel-track]", start: "top top", end: "bottom bottom", scrub: SCRUB.locked },
         });
         return () => {
           tween.kill();

@@ -187,7 +187,7 @@ export const pendingNotes = {
   dates8:
     "The brochure prints 1 to 9 March 2025 for the 8th edition; the concept note's itinerary runs from 23 to 31 March. Awaiting confirmation.",
   workshops:
-    "The brochure repeats the Conferences description for Workshops. The Workshops description is awaiting confirmation.",
+    "The brochure does not give its own description for Workshops. The description is awaiting confirmation.",
   titles:
     "Titles are reproduced as printed in the brochure and may no longer be current.",
   flagoff:
@@ -388,14 +388,12 @@ export const components: { name: string; text: string | null; note?: NoteId }[] 
   { name: "Field Visit", text: "Live exposure to last-mile governance institutions and interaction with stakeholders." },
   { name: "Project Experience", text: "Learning opportunities for knowing the intricacies of governance from pioneers." },
   { name: "Interaction with Policy Architects", text: "Interaction with the best performing policymakers & grassroots workers." },
-  { name: "Conferences", text: "Experience sharing sessions with leading public policy architects." },
   { name: "Workshops", text: null, note: "workshops" },
   { name: "Case Studies", text: "Solve complex decision-making problems of policy formulation." },
 ];
 
 /* Brochure p.3 */
 export const takeaways: { name: string; text: string; note?: NoteId }[] = [
-  { name: "Guided Discovery", text: "Explore culture, people, and governance with Shri Shantanu Gupta while working on your inner self." },
   { name: "Role Model Interactions", text: "Learn from the best minds behind impactful governance projects." },
   { name: "Career Mentorship", text: "Shape your career with guidance from leading policy professionals." },
   { name: "Case Studies", text: "Encounter authentic local problems, construct novel hypotheses, test solutions, and collaborate to better understand the world around you." },

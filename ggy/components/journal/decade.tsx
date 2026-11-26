@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Flag, GraduationCap, Landmark, MapPinned, TrainFront, type LucideIcon } from "lucide-react";
 
 const FIG_ICONS: LucideIcon[] = [Flag, MapPinned, GraduationCap, Landmark];
-import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { CONCEPT_NOTE, conceptFigures, pastEditions, previousEdition } from "@/content/ggy";
 import { editionPhotos } from "@/content/ggy27";
 import { atlas, ROUTE_ISO, stateByIso } from "@/lib/atlas";
 import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { EASE } from "@/lib/motion/tokens";
 import { NoteRef } from "../primitives";
 import { Head } from "./head";
 
@@ -42,12 +42,43 @@ const editions = pastEditions.map((e) => {
 });
 const LAST = editions.length - 1;
 
+/* The map's frames. The whole of India, and for each edition a closer
+   frame on its states, in the same proportions, so the map can glide from
+   one to the next without changing shape. */
+const FULL = [X0 - 20, Y0 - 20, X1 - X0 + 40, Y1 - Y0 + 40] as const;
+const ASPECT = FULL[2] / FULL[3];
+const frameOf = (isos: string[]) => {
+  const bs = isos.map((iso) => stateByIso(iso)!.bounds);
+  const [bx0, by0, bx1, by1] = [Math.min(...bs.map((b) => b[0])), Math.min(...bs.map((b) => b[1])), Math.max(...bs.map((b) => b[2])), Math.max(...bs.map((b) => b[3]))];
+  const cx = (bx0 + bx1) / 2;
+  const cy = (by0 + by1) / 2;
+  let w = Math.max((bx1 - bx0) * 1.75, FULL[2] * 0.46);
+  let h = Math.max((by1 - by0) * 1.75, FULL[3] * 0.46);
+  if (w / h > ASPECT) h = w / ASPECT;
+  else w = h * ASPECT;
+  w = Math.min(w, FULL[2]);
+  h = Math.min(h, FULL[3]);
+  // Centred on the edition's states, a little below centre so the year
+  // card at the top left stays clear of them.
+  return { box: [cx - w / 2, cy - h * 0.44, w, h] as const, s: w / FULL[2] };
+};
+const FRAMES = editions.map((e) => frameOf(e.isos));
+/** Each edition's states, joined: the extent its photograph is laid over. */
+const photoBox = (isos: string[]) => {
+  const bs = isos.map((iso) => stateByIso(iso)!.bounds);
+  const x0 = Math.min(...bs.map((b) => b[0]));
+  const y0 = Math.min(...bs.map((b) => b[1]));
+  return [x0, y0, Math.max(...bs.map((b) => b[2])) - x0, Math.max(...bs.map((b) => b[3])) - y0] as const;
+};
+
 /**
  * A decade on the road. The eight past routes are listed down the left as
  * tickets; the map of India stays beside them. As each year reaches the
- * reader (or is chosen) its railway is laid and a train runs it, earlier
- * routes fade back to dotted lines, and the states the Yatra has crossed
- * fill in. Historical only: the upcoming edition is never marked here.
+ * reader (or is chosen) the map glides in to that edition's states, which
+ * fill with a photograph from the route; its route is drawn in and its
+ * stations are numbered, keyed to a card that names them.
+ * States crossed in earlier editions stay tinted. Historical only: the
+ * upcoming edition is never marked here.
  */
 export function Decade() {
   const root = useRef<HTMLElement>(null);
@@ -70,7 +101,7 @@ export function Decade() {
           gsap.to(n, {
             v: to,
             duration: 1.6,
-            ease: "power2.out",
+            ease: EASE.enter,
             snap: { v: 1 },
             onUpdate: () => (el.textContent = `${n.v}${tail}`),
             scrollTrigger: { trigger: el, start: "top 88%", once: true },
@@ -99,29 +130,33 @@ export function Decade() {
     { scope: root },
   );
 
-  // The active route's track is laid, then a train runs it end to end and
-  // waits at the last station before running again.
+  // The map glides to the active edition's frame.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const vb = FRAMES[active].box.map((v) => v.toFixed(1)).join(" ");
+    if (first.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      first.current = false;
+      svg.setAttribute("viewBox", vb);
+      return;
+    }
+    const tw = gsap.to(svg, { attr: { viewBox: vb }, duration: 1.1, ease: EASE.move });
+    return () => {
+      tw.kill();
+    };
+  }, [active]);
+
+  // The active route is drawn in, once, when its year comes up.
   useEffect(() => {
     const el = root.current;
     if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const rails = el.querySelectorAll(`[data-route="${active}"]`);
-    const path = el.querySelector<SVGPathElement>(`[data-route-path="${active}"]`);
-    const train = el.querySelector<SVGGElement>("[data-map-train]");
-    if (!path || !train) return;
-    const len = path.getTotalLength();
+    if (!rails.length) return;
+    // The year's route is drawn in once; no vehicle runs it.
     const tl = gsap.timeline();
     tl.fromTo(rails, { drawSVG: "0%" }, { drawSVG: "100%", duration: 1.1, ease: "swing" });
-    if (len > 1) {
-      tl.set(train, { autoAlpha: 1 }).to(train, {
-        motionPath: { path, align: path, alignOrigin: [0.5, 0.5], autoRotate: true },
-        duration: Math.max(2.2, len / 140),
-        ease: "sine.inOut",
-        repeat: -1,
-        repeatDelay: 0.9,
-      });
-    } else {
-      tl.set(train, { autoAlpha: 0 });
-    }
     return () => {
       tl.kill();
     };
@@ -188,71 +223,97 @@ export function Decade() {
 
           <figure className="j-map x-map">
             <div className="x-map__plate">
-              <AnimatePresence initial={false}>
-                {editions[active].photo ? (
-                  <motion.div
-                    key={editions[active].photo.src}
-                    className="x-map__photo"
-                    initial={{ opacity: 0, y: 14, rotate: -2 }}
-                    animate={{ opacity: 1, y: 0, rotate: 1.5 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                  >
-                    <Image src={editions[active].photo.src} alt={editions[active].photo.alt} fill sizes="(min-width: 64rem) 18rem, 40vw" quality={80} className="object-cover" />
-                  </motion.div>
-                ) : null}
+              <AnimatePresence initial={false} mode="wait">
+                <motion.div
+                  key={editions[active].year + active}
+                  className="x-map__card"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <p className="x-map__card-year">
+                    {editions[active].year}
+                    {editions[active].season ? <small>{editions[active].season}</small> : null}
+                  </p>
+                  <ol>
+                    {editions[active].names.map((n, i) => (
+                      <li key={n}>
+                        <i>{i + 1}</i>
+                        {n}
+                      </li>
+                    ))}
+                  </ol>
+                </motion.div>
               </AnimatePresence>
-              <p className="x-map__year" aria-hidden="true" key={editions[active].year + active}>
-                {editions[active].year}
-              </p>
-              <svg viewBox={`${X0 - 20} ${Y0 - 20} ${X1 - X0 + 40} ${Y1 - Y0 + 40}`} role="img" aria-label={`Map of India showing the routes of past editions up to ${editions[active].year}: ${editions[active].route}.`}>
+              <svg
+                ref={svgRef}
+                viewBox={FULL.join(" ")}
+                style={{ "--s": FRAMES[active].s } as CSSProperties}
+                role="img"
+                aria-label={`Map of India showing the route of the ${editions[active].year} edition: ${editions[active].route}.`}
+              >
                 <defs>
-                  <filter id="x-map-shadow" x="-10%" y="-10%" width="120%" height="120%">
-                    <feDropShadow dx="0" dy="10" stdDeviation="12" floodColor="#cd1f36" floodOpacity="0.16" />
-                  </filter>
+                  <clipPath id="x-map-clip" clipPathUnits="userSpaceOnUse">
+                    {editions[active].isos.map((iso) => (
+                      <path key={iso} d={stateByIso(iso)!.d} />
+                    ))}
+                  </clipPath>
                 </defs>
-                <g filter="url(#x-map-shadow)">
+                <g>
                   {atlas.states.map((s) => (
-                    <path key={s.iso} d={s.d} className={`j-map__state${now.has(s.iso) ? " is-now" : visited.has(s.iso) ? " is-seen" : ""}`} />
+                    <path key={s.iso} d={s.d} vectorEffect="non-scaling-stroke" className={`j-map__state${now.has(s.iso) ? " is-now" : visited.has(s.iso) ? " is-seen" : ""}`} />
                   ))}
                 </g>
-                <path d={atlas.outline} className="j-map__outline" />
-                {editions.map((e, i) =>
-                  i < active && e.d ? <path key={`old-${i}`} d={e.d} className="x-map__old" /> : null,
-                )}
+                {editions[active].photo ? (
+                  <g key={`photo-${active}`} className="x-map__fill" clipPath="url(#x-map-clip)">
+                    {(() => {
+                      const [x, y, w, h] = photoBox(editions[active].isos);
+                      return (
+                        <>
+                          <image href={editions[active].photo.src} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
+                          <rect x={x} y={y} width={w} height={h} className="x-map__tint" />
+                        </>
+                      );
+                    })()}
+                  </g>
+                ) : null}
+                {editions[active].isos.map((iso) => (
+                  <path key={`edge-${iso}`} d={stateByIso(iso)!.d} className="x-map__edge" vectorEffect="non-scaling-stroke" />
+                ))}
+                <path d={atlas.outline} className="j-map__outline" vectorEffect="non-scaling-stroke" />
                 {editions[active].d ? (
                   <g className="x-map__line">
-                    <path d={editions[active].d} className="x-map__bed" data-route={active} />
-                    <path d={editions[active].d} className="x-map__sleepers" data-route={active} />
-                    <path d={editions[active].d} className="x-map__rail" data-route={active} data-route-path={active} />
+                    <path d={editions[active].d} className="x-map__bed" data-route={active} vectorEffect="non-scaling-stroke" />
+                    <path d={editions[active].d} className="x-map__rail" data-route={active} vectorEffect="non-scaling-stroke" />
                   </g>
                 ) : null}
                 {editions[active].ends.map((p, i) => (
-                  <g key={`${active}-${i}`} className="x-map__station" transform={`translate(${p[0]} ${p[1]})`}>
-                    <circle r="16" className="x-map__pulse" style={{ animationDelay: `${i * 0.35}s` }} />
-                    <circle r="7.5" className="x-map__dot" />
-                    <text y="-17" className="x-map__label">
-                      {editions[active].names[i]}
-                    </text>
+                  <g key={`${active}-${i}`} transform={`translate(${p[0]} ${p[1]})`}>
+                    <g className="x-map__station">
+                      <circle r="26" className="x-map__pulse" style={{ animationDelay: `${i * 0.35}s` }} />
+                      <circle r="16" className="x-map__dot" />
+                      <text y="5.5" className="x-map__num">
+                        {i + 1}
+                      </text>
+                    </g>
                   </g>
                 ))}
-                <g data-map-train className="x-map__train" style={{ visibility: "hidden" }}>
-                  <rect x="-24" y="-7" width="20" height="14" rx="4" className="car" />
-                  <rect x="-1" y="-8" width="27" height="16" rx="6" className="engine" />
-                  <rect x="20" y="-3.5" width="4" height="7" rx="2" className="lamp" />
-                  <rect x="4" y="-4" width="6" height="8" rx="1.5" className="win" />
-                  <rect x="-19" y="-3.5" width="5" height="7" rx="1.5" className="win" />
-                  <rect x="-11" y="-3.5" width="5" height="7" rx="1.5" className="win" />
-                </g>
               </svg>
               <ul className="x-map__legend" aria-hidden="true">
-                <li><i className="is-now" /> Route of {editions[active].year}</li>
-                <li><i className="is-seen" /> States crossed so far</li>
-                <li><i className="is-old" /> Earlier routes</li>
+                <li>
+                  <i className="is-now" /> Route of {editions[active].year}
+                </li>
+                <li>
+                  <i className="is-fill" /> Its states
+                </li>
+                <li>
+                  <i className="is-seen" /> Crossed in earlier editions
+                </li>
               </ul>
             </div>
             <figcaption className="j-meta">
-              Tracks join the states in the order the brochure prints each route; they are not the roads taken. Boundaries: Natural Earth, India point of view.
+              Tracks join the states in the order the brochure prints each route; they are not the roads taken. Photographs: a famous place on each route. Boundaries: Natural Earth, India point of view.
             </figcaption>
           </figure>
         </div>

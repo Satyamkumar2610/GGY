@@ -4,7 +4,8 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { photos, type PhotoKey } from "@/content/ggy";
-import { gsap, MOTION_QUERIES, useGSAP } from "@/lib/gsap";
+import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { EASE, SCRUB } from "@/lib/motion/tokens";
 import { lockScroll } from "@/lib/scroll";
 
 /** The prints, in the order they are laid down. */
@@ -61,16 +62,24 @@ export function FieldGallery() {
         const distance = () => Math.max(0, track.scrollWidth - window.innerWidth);
         let shown = 0;
 
+        // The strip travels inside a sticky frame, as the acts do: the
+        // section is made as tall as the run, and the frame holds still at
+        // the top of the window while the track slides. (A GSAP pin here
+        // fought the dome's transforms on this section and jumped a full
+        // screen as it pinned and unpinned.)
+        const size = () => el.style.setProperty("--film-run", `${distance()}px`);
+        size();
+        ScrollTrigger.addEventListener("refreshInit", size);
+        pin.setAttribute("data-sticky", "");
+
         const run = gsap.to(track, {
           x: () => -distance(),
-          ease: "none",
+          ease: EASE.none,
           scrollTrigger: {
-            trigger: pin,
-            pin: true,
+            trigger: el,
             start: "top top",
-            end: () => `+=${distance()}`,
-            scrub: 0.8,
-            anticipatePin: 1,
+            end: "bottom bottom",
+            scrub: SCRUB.locked,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
               bar?.style.setProperty("transform", `scaleX(${Math.max(0.02, self.progress)})`);
@@ -87,8 +96,13 @@ export function FieldGallery() {
         shots.forEach((shot) => {
           const img = shot.querySelector("[data-film-img]");
           if (!img) return;
-          gsap.fromTo(img, { xPercent: -6 }, { xPercent: 6, ease: "none", scrollTrigger: { trigger: shot, containerAnimation: run, start: "left right", end: "right left", scrub: true } });
+          gsap.fromTo(img, { xPercent: -6 }, { xPercent: 6, ease: EASE.none, scrollTrigger: { trigger: shot, containerAnimation: run, start: "left right", end: "right left", scrub: SCRUB.locked } });
         });
+        return () => {
+          ScrollTrigger.removeEventListener("refreshInit", size);
+          el.style.removeProperty("--film-run");
+          pin.removeAttribute("data-sticky");
+        };
       });
       return () => mm.revert();
     },
@@ -101,8 +115,7 @@ export function FieldGallery() {
         <div className="x-film__track" data-film-track>
           <header className="x-film__intro">
             <h2 id="gallery-title" className="x-film__title">
-              <span>Field</span>
-              <em>photographs</em>
+              <span>Field</span> <em>photographs</em>
             </h2>
             <p className="x-film__help">From past editions, as printed in the GGY brochure. Keep scrolling to travel along the prints; select one to see it full screen.</p>
           </header>
@@ -172,7 +185,7 @@ function Viewer({ index, onStep, onClose }: { index: number; onStep: (d: number)
   // Fade the viewer out before it unmounts.
   const close = useCallback(() => {
     if (!box.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return onClose();
-    gsap.to(box.current, { opacity: 0, duration: 0.25, ease: "power2.in", onComplete: onClose });
+    gsap.to(box.current, { opacity: 0, duration: 0.25, ease: EASE.exit, onComplete: onClose });
   }, [onClose]);
 
   useEffect(() => {
@@ -208,7 +221,7 @@ function Viewer({ index, onStep, onClose }: { index: number; onStep: (d: number)
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_QUERIES.any, () => {
-        gsap.from(box.current, { opacity: 0, duration: 0.35, ease: "power2.out" });
+        gsap.from(box.current, { opacity: 0, duration: 0.35, ease: EASE.enter });
       });
       return () => mm.revert();
     },
@@ -219,7 +232,7 @@ function Viewer({ index, onStep, onClose }: { index: number; onStep: (d: number)
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_QUERIES.any, () => {
-        gsap.fromTo("[data-shot]", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "expo.out" });
+        gsap.fromTo("[data-shot]", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: EASE.enter });
         gsap.fromTo("[data-shot] img", { scale: 1.12 }, { scale: 1, duration: 1.1, ease: "land" });
       });
       return () => mm.revert();

@@ -5,6 +5,9 @@ import { useRef } from "react";
 import { atlas, fit, INDIA_BOX, lerpCamera, project, type Camera } from "@/lib/atlas";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { ArrowDownToLine, ArrowRight } from "lucide-react";
+import { APPLY_HREF } from "@/lib/chapters";
+import { ROUTE27, ROUTE27_D } from "@/lib/route";
+import { DUR, EASE, STAGGER } from "@/lib/motion/tokens";
 
 /**
  * What plays inside the map: the three states of the 9th edition, one after
@@ -25,9 +28,6 @@ const SHEET = `M-100000,-100000H100000V100000H-100000Z${atlas.outline}`;
 
 /** Where the camera dives: the interior of Maharashtra, far from any coast. */
 const DIVE = project(76.2, 20.6);
-
-/** The centre of the title block: central India, well inside every border. */
-const TITLE_AT = project(77.6, 21.3);
 
 /** Distance from the dive point to the nearest point on the national outline. */
 const DIVE_CLEARANCE = (() => {
@@ -61,12 +61,17 @@ export function LandingHero() {
       const stage = el.querySelector<HTMLElement>("[data-stage]")!;
       const sheet = el.querySelectorAll<SVGPathElement>("[data-sheet]");
       const coast = el.querySelector<SVGPathElement>("[data-coast]")!;
+      const route = el.querySelector<SVGGElement>("[data-route]")!;
       const lift = el.querySelectorAll<HTMLElement>("[data-lift]");
             const cue = el.querySelector<HTMLElement>("[data-cue]")!;
       const img = photo.current!;
+      const zoom = el.querySelector<HTMLElement>(".lp-hero__zoom")!;
 
       let A: Camera = { k: 1, x: 0, y: 0 };
       let B: Camera = { k: 1, x: 0, y: 0 };
+      // The photograph is framed to the map, not to the screen, so the
+      // subject fills India rather than the sky above it.
+      let fit0 = 1;
       let W = 0;
       let H = 0;
       let t = 0;
@@ -75,18 +80,16 @@ export function LandingHero() {
       const layout = () => {
         W = stage.clientWidth;
         H = stage.clientHeight;
-        const narrow = W < 768;
-        // The map stops short of the foot of the screen, leaving a clear strip
-        // for the invitation centred beneath it.
-        A = fit(INDIA_BOX, [narrow ? 16 : 40, narrow ? 96 : 84, W - (narrow ? 16 : 40), H - (narrow ? 120 : 108)]);
+        const narrow = W < 1024;
+        // Wide screens: the map on the right, the title on the paper to its
+        // left. Narrow ones: the map above, the title beneath it.
+        A = narrow ? fit(INDIA_BOX, [16, 84, W - 16, H * 0.5]) : fit(INDIA_BOX, [W * 0.42, 84, W - 40, H - 40]);
         const k = (Math.hypot(W, H) / 2 / DIVE_CLEARANCE) * 1.08;
         B = { k, x: W / 2 - DIVE[0] * k, y: H / 2 - DIVE[1] * k };
-        // The title sits on the heart of the peninsula, sized to the map so it
-        // can never spill past the coast.
-        const mapW = (INDIA_BOX[2] - INDIA_BOX[0]) * A.k;
-        stage.style.setProperty("--tx", `${(TITLE_AT[0] * A.k + A.x).toFixed(1)}px`);
-        stage.style.setProperty("--ty", `${(TITLE_AT[1] * A.k + A.y).toFixed(1)}px`);
-        stage.style.setProperty("--tw", `${(mapW * 0.52).toFixed(1)}px`);
+        fit0 = Math.max(((INDIA_BOX[2] - INDIA_BOX[0]) * A.k) / W, ((INDIA_BOX[3] - INDIA_BOX[1]) * A.k) / H) * 1.4;
+        // The route is drawn in the sheet's own units: a 2.5px line, 4px stops.
+        route.style.setProperty("--w", (2.5 / A.k).toFixed(4));
+        route.querySelectorAll("circle").forEach((c) => c.setAttribute("r", (4.5 / A.k).toFixed(4)));
       };
 
       const render = () => {
@@ -95,16 +98,34 @@ export function LandingHero() {
         const s = tf(cam);
         sheet.forEach((p) => p.setAttribute("transform", s));
         coast.setAttribute("transform", s);
-        coast.style.opacity = String(gsap.utils.clamp(0, 1, 1 - t / 0.55));
+        route.setAttribute("transform", s);
+        const fade = String(gsap.utils.clamp(0, 1, 1 - t / 0.55));
+        coast.style.opacity = fade;
+        route.style.opacity = fade;
         cue.style.opacity = String(gsap.utils.clamp(0, 1, 1 - t / 0.15));
         const lt = Math.min(t / 0.4, 1);
         lift.forEach((g) => {
           g.style.transform = `translateY(${(-lt * H * 0.22).toFixed(1)}px)`;
           g.style.opacity = String(1 - lt);
         });
-        // The sheet is fully outside the screen by the end; fade the last of it for safety.
-        el.style.setProperty("--sheet", String(gsap.utils.clamp(0, 1, (1 - t) / 0.12)));
-        img.style.setProperty("--zoom", (1.18 - 0.13 * t).toFixed(4));
+        // The sheet stays opaque, so its edge leaves the frame cleanly, as if
+        // the camera flew through a window; it is only put away at the end.
+        // (Fading it left a ghost of the coast over the photograph.)
+        const sheetO = t >= 0.995 ? "0" : "1";
+        sheet.forEach((p) => {
+          if (p.style.opacity !== sheetO) p.style.opacity = sheetO;
+        });
+        // The photographs stop changing once the dive begins: the subject
+        // must not swap under the camera.
+        const diving = t > 0.01;
+        if (stage.hasAttribute("data-diving") !== diving) stage.toggleAttribute("data-diving", diving);
+        // The photograph: from framed on the map to filling the screen.
+        // Written straight to its transform: no inherited variables per frame.
+        const m = Math.sqrt(e);
+        const cx = ((INDIA_BOX[0] + INDIA_BOX[2]) / 2) * A.k + A.x;
+        const cy = ((INDIA_BOX[1] + INDIA_BOX[3]) / 2) * A.k + A.y;
+        const zs = fit0 + (1.06 - fit0) * e;
+        zoom.style.transform = `translate3d(${((cx - W / 2) * (1 - m)).toFixed(1)}px, ${((cy - H / 2) * (1 - m) - H * 0.08 * (1 - m)).toFixed(1)}px, 0) scale(${zs.toFixed(4)})`;
         // What is behind the nav? Map the probe point back into the sheet's
         // own coordinates and ask the outline whether it lies inside India.
         // Pure geometry: the old elementsFromPoint() call forced a full
@@ -126,13 +147,18 @@ export function LandingHero() {
 
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // Intro: the coast draws itself, the photograph arrives, the title rises.
+        // Intro. The title is there from the first frame (it is the hook, and
+        // it is never animated); around it the photograph opens inside India,
+        // the coast is drawn, the invitation rises, and last the 9th
+        // edition's route runs down the western coast.
         const len = coast.getTotalLength();
-        const intro = gsap.timeline({ defaults: { ease: "land" } });
+        const intro = gsap.timeline({ defaults: { ease: EASE.enter } });
         intro
-          .fromTo(coast, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 2.2, ease: "power2.inOut", clearProps: "strokeDasharray,strokeDashoffset" })
-          .fromTo(img, { opacity: 0 }, { opacity: 1, duration: 1.4 }, 0.5)
-          .fromTo(el.querySelectorAll("[data-intro]"), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.9, stagger: 0.1 }, 1.25);
+          .fromTo(img, { opacity: 0 }, { opacity: 1, duration: DUR.slow }, 0)
+          .fromTo(coast, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: DUR.cinema, ease: EASE.move, clearProps: "strokeDasharray,strokeDashoffset" }, 0)
+          .fromTo(el.querySelectorAll("[data-intro]"), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.base, stagger: STAGGER }, 0.25)
+          .fromTo(route.querySelector("path"), { drawSVG: "0%" }, { drawSVG: "100%", duration: DUR.cinema, ease: EASE.move }, 0.9)
+          .from(route.querySelectorAll("circle"), { scale: 0, transformOrigin: "50% 50%", duration: DUR.fast, stagger: STAGGER, ease: EASE.settle }, 1.0);
 
         const st = ScrollTrigger.create({
           trigger: el,
@@ -152,8 +178,8 @@ export function LandingHero() {
 
         // The photograph leans toward the pointer.
         const fine = window.matchMedia("(pointer: fine)").matches;
-        const rx = gsap.quickTo(img, "rotationX", { duration: 1.2, ease: "power3" });
-        const ry = gsap.quickTo(img, "rotationY", { duration: 1.2, ease: "power3" });
+        const rx = gsap.quickTo(img, "rotationX", { duration: DUR.slow, ease: EASE.follow });
+        const ry = gsap.quickTo(img, "rotationY", { duration: DUR.slow, ease: EASE.follow });
         const onMove = (ev: PointerEvent) => {
           rx(((ev.clientY / H) - 0.5) * -3);
           ry(((ev.clientX / W) - 0.5) * 4);
@@ -180,10 +206,7 @@ export function LandingHero() {
 
   return (
     <section ref={root} id="top" className="lp-hero" aria-labelledby="lp-hero-title">
-      <h1 id="lp-hero-title" className="sr-only">
-        Good Governance Yatra’ 27: India’s Oldest Immersive Yatra into Governance and Leadership.
-      </h1>
-      <div className="lp-hero__stage" data-stage data-nav="dark" data-nav-bare>
+      <div className="lp-hero__stage" data-stage data-m-loop data-nav="dark" data-nav-bare>
         <div className="lp-hero__lens">
           <div ref={photo} className="lp-hero__photo">
             <div className="lp-hero__zoom lp-hero__reel">
@@ -194,7 +217,6 @@ export function LandingHero() {
               ))}
             </div>
           </div>
-          <div className="lp-hero__tint" />
         </div>
 
         <svg className="lp-hero__svg" aria-hidden="true">
@@ -202,49 +224,61 @@ export function LandingHero() {
           <path data-sheet d={SHEET} fillRule="evenodd" className="lp-hero__sheet" />
 
           <path data-coast d={atlas.outline} className="lp-hero__coast" vectorEffect="non-scaling-stroke" />
+          <g data-route className="lp-hero__route">
+            <path d={ROUTE27_D} />
+            {ROUTE27.map((p) => (
+              <circle key={p.name} cx={p.pt[0]} cy={p.pt[1]} r={0} />
+            ))}
+          </g>
         </svg>
 
         <div className="lp-hero__title" data-lift>
-          <p data-intro className="lp-hero__name" aria-hidden="true">
-            <span>Good Governance</span>
-            <em>Yatra’ 27</em>
+          <h1 id="lp-hero-title" className="lp-hero__name">
+            Good Governance <em>Yatra’ 27</em>
+          </h1>
+          <p className="lp-hero__sub">India’s oldest immersive yatra into governance and leadership.</p>
+          <p data-intro className="lp-hero__meta">
+            <span>9th edition</span>
+            <span>Gujarat → Maharashtra → Goa</span>
+            <span>1000+ km</span>
           </p>
-          <p data-intro className="lp-hero__sub">India’s Oldest Immersive Yatra into Governance and Leadership</p>
-        </div>
-
-        <div className="lp-hero__cue" data-cue>
-          <div className="lp-hero__cue-row">
-            <span data-intro className="lp-chip">
-              9th Edition: Gujarat - Maharashtra - Goa
-            </span>
-            <a data-intro href="#yatra" className="lp-pill lp-pill--crimson">
-              Explore
+          <div data-intro className="lp-hero__go">
+            <a href={APPLY_HREF} className="lp-pill lp-pill--crimson lp-hero__apply">
+              Apply Now
+              <ArrowRight aria-hidden="true" strokeWidth={1.8} />
+            </a>
+            <a href="/journey" className="lp-hero__link">
+              See the route
             </a>
           </div>
         </div>
+
+        <p className="lp-hero__cue" data-cue aria-hidden="true">
+          Scroll to enter
+        </p>
       </div>
 
       <div className="lp-hero__over">
         <div className="lp-hero__spacer" />
-        <div id="yatra" className="lp-hero__second" data-nav="light">
-          <h2 className="lp-hero__statement">
-            <span>Learn governance</span> <span className="is-mid">and public policy</span> <span className="is-end">
-              while <em>travelling</em>
-            </span>
-          </h2>
-          <div className="lp-hero__intro">
-            <p className="lp-hero__lede">
-              Good Governance Yatra (GGY) is a premier 7-day immersive travel program designed for aspiring public leaders, policymakers, changemakers, and social entrepreneurs. This unique journey offers selected delegates the opportunity to witness transformative governance projects firsthand and engage with visionary policymakers shaping India’s future.
-            </p>
-            <div className="lp-hero__actions">
-              <a href="#connect" className="lp-pill lp-pill--solid">
-                Apply Now
-                <ArrowRight aria-hidden="true" strokeWidth={1.8} />
-              </a>
-              <a href={BROCHURE_HREF} className="lp-pill lp-pill--ghost" download="Good-Governance-Yatra-Brochure.pdf">
-                Download Brochure
-                <ArrowDownToLine aria-hidden="true" strokeWidth={1.8} />
-              </a>
+        <div id="yatra" className="lp-hero__second" data-nav="dark">
+          <div className="lp-hero__foot">
+            <h2 className="lp-hero__statement">
+              Learn governance and public policy while <em>travelling</em>
+            </h2>
+            <div className="lp-hero__intro">
+              <p className="lp-hero__lede">
+                Good Governance Yatra (GGY) is a premier 7-day immersive travel program designed for aspiring public leaders, policymakers, changemakers, and social entrepreneurs. This unique journey offers selected delegates the opportunity to witness transformative governance projects firsthand and engage with visionary policymakers shaping India’s future.
+              </p>
+              <div className="lp-hero__actions">
+                <a href={APPLY_HREF} className="lp-pill lp-pill--crimson">
+                  Apply Now
+                  <ArrowRight aria-hidden="true" strokeWidth={1.8} />
+                </a>
+                <a href={BROCHURE_HREF} className="lp-pill lp-pill--ghost" download="Good-Governance-Yatra-Brochure.pdf">
+                  Download Brochure
+                  <ArrowDownToLine aria-hidden="true" strokeWidth={1.8} />
+                </a>
+              </div>
             </div>
           </div>
         </div>

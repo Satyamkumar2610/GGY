@@ -6,6 +6,7 @@ import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointer
 import { ChevronsLeftRight, Landmark, Plus, Trees } from "lucide-react";
 import { annotations, components, photos } from "@/content/ggy";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { EASE } from "@/lib/motion/tokens";
 
 const field = components.find((c) => c.name === "Field Visit")!;
 const policy = components.find((c) => c.name === "Interaction with Policy Architects")!;
@@ -35,9 +36,9 @@ export function FieldCompare() {
         const v = { p: 50 };
         gsap
           .timeline({ scrollTrigger: { trigger: root.current, start: "top 60%", once: true } })
-          .to(v, { p: 78, duration: 0.9, ease: "power2.inOut", onUpdate: () => !dragging.current && setPos(v.p) })
-          .to(v, { p: 24, duration: 1.2, ease: "power2.inOut", onUpdate: () => !dragging.current && setPos(v.p) })
-          .to(v, { p: 50, duration: 0.9, ease: "power2.out", onUpdate: () => !dragging.current && setPos(v.p) });
+          .to(v, { p: 78, duration: 0.9, ease: EASE.move, onUpdate: () => !dragging.current && setPos(v.p) })
+          .to(v, { p: 24, duration: 1.2, ease: EASE.move, onUpdate: () => !dragging.current && setPos(v.p) })
+          .to(v, { p: 50, duration: 0.9, ease: EASE.enter, onUpdate: () => !dragging.current && setPos(v.p) });
       });
       return () => mm.revert();
     },

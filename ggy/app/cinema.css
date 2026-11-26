@@ -1,23 +1,33 @@
 /* =====================================================================
    Cinema: the devices that carry the reader from act to act.
 
-   Doorways  Each act opens through an arch cut in white paper; the arch
-             widens to a full-bleed photograph (components/journal/act.tsx).
+   Openings  Each act opens with its own move (prints dealt, a route drawn,
+             a contact strip, a widening crop, a franked postcard) and ends
+             on the same paper-foot spread (components/journal/act.tsx).
    Domes     Where the ground changes colour, the next ground rises over
              the last as a shallow dome and settles flat ([data-arch]).
    Locator   The margin thread carries a small map of India; a dot walks
              Gandhinagar, Mumbai, Panaji as the page is read.
 
-   All three are driven from components/motion/cinema-motion.tsx. Without
+   Domes and the locator are driven from components/motion/cinema-motion.tsx. Without
    motion (no .js-motion) each falls back to a still, complete state.
    ===================================================================== */
 
-/* ---- Acts: prints on a table, then full bleed ------------------- */
+/* ---- Acts: a chapter opening, ending on a paper-foot spread -------- */
 
+/* Every act ends the same way: the photograph across the top of the
+   screen in true colour (no tint, no scrim), the title set on the paper
+   beneath it, as a magazine opens a story. Text never sits on a photograph. */
 .act {
+  --act-main-h: 64svh;
   position: relative;
-  background: var(--c-paper, #fff);
+  background: var(--c-paper, #ffeed3);
   color: var(--c-crimson);
+}
+@media (max-width: 40rem) {
+  .act {
+    --act-main-h: 50svh;
+  }
 }
 .act__stage {
   position: relative;
@@ -40,18 +50,27 @@
   will-change: transform;
   pointer-events: none;
 }
+/* A print: true colour, a narrow paper border, square corners. */
 .act__print {
   position: relative;
   overflow: hidden;
-  border-radius: 0.4rem;
-  background: var(--c-deep);
-  box-shadow: 0 30px 60px -30px rgb(70 8 16 / 0.45);
+  border: clamp(5px, 0.55vw, 9px) solid #ffeed3;
+  border-radius: 2px;
+  background: #ffeed3;
+  box-shadow: 0 24px 40px -28px rgb(92 13 24 / 0.45);
+}
+/* The opening photograph: full width, its top under the bar, its foot
+   where the paper begins. Scaled from the centre of the screen. */
+.act__zoom.is-main .act__place {
+  transform: translateY(calc(var(--act-main-h) / 2 - 50svh));
 }
 .act__zoom.is-main .act__print {
-  border-radius: 1.6rem;
+  width: 100vw;
+  height: var(--act-main-h);
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
 }
-/* Before motion takes over, the centre print rests at a quarter. */
 .js-motion .act__zoom.is-main {
   transform: scale(0.25);
 }
@@ -59,71 +78,134 @@
   position: absolute;
   inset: 0;
 }
-.act__scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background:
-    linear-gradient(to top, rgb(70 8 16 / 0.82), rgb(70 8 16 / 0.2) 50%, transparent 75%),
-    linear-gradient(to right, rgb(70 8 16 / 0.55), transparent 60%);
-  opacity: 0;
-  pointer-events: none;
+.act--focus .act__img {
+  transform-origin: 50% 38%;
 }
-.act__intro,
-.act__outro {
+
+/* The credit, under the photograph's right-hand edge, on paper. */
+.act__credit {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--act-main-h) + 0.6rem);
+  right: var(--edge, var(--gutter));
+  max-width: min(30rem, 46vw);
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: right;
+  color: #8e1424;
+}
+
+/* The paper foot: the folio and the title on the left, the dek on the right. */
+.act__foot {
   position: absolute;
   z-index: 3;
   left: var(--edge, var(--gutter));
-  bottom: clamp(2.5rem, 8svh, 5.5rem);
-  width: min(100% - 2 * var(--edge, var(--gutter)), 40rem);
+  right: var(--edge, var(--gutter));
+  bottom: clamp(1.25rem, 5svh, 3rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem clamp(2rem, 5vw, 5rem);
 }
-.act__label {
-  display: inline-flex;
-  margin: 0 0 1rem;
-  padding: 0.35rem 0.8rem;
-  border: 1px solid rgb(205 31 54 / 0.25);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.72);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  font: 600 0.75rem / 1 var(--f-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+.act__folio {
+  display: flex;
+  gap: 0.6em;
+  margin: 0 0 0.6rem;
+  font: 500 1rem / 1 var(--f-serif);
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+  color: #8e1424;
 }
-.act__label.is-light {
-  border-color: rgb(255 255 255 / 0.3);
-  background: rgb(255 255 255 / 0.12);
-  color: #fff;
+.act__folio span + span::before {
+  content: "—";
+  margin-right: 0.6em;
 }
 .lp .act .act__title {
   margin: 0;
+  max-width: 14ch;
   font-family: var(--f-serif);
-  font-weight: 300;
-  font-size: clamp(2.8rem, 1.2rem + 4.6vw, 6.5rem);
-  line-height: 0.95;
-  letter-spacing: -0.035em;
+  font-weight: 400;
+  font-size: clamp(2.6rem, 1.2rem + 4.4vw, 6.25rem);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
   text-wrap: balance;
+  color: var(--c-crimson);
 }
-.act__intro .act__title {
-  text-shadow: 0 0 40px rgb(255 255 255 / 0.9);
+.act__aside {
+  padding-bottom: 0.4rem;
 }
 .act__dek {
   max-width: 26rem;
-  margin: clamp(1rem, 2vw, 1.5rem) 0 0;
-  font-family: var(--f-sans);
-  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.15rem);
-  line-height: 1.5;
-  color: var(--c-ink-soft);
+  margin: 0;
+  font: italic 400 clamp(1.1rem, 1rem + 0.35vw, 1.3rem) / 1.35 var(--f-serif);
+  color: #5c0d18;
+}
+@media (max-width: 48rem) {
+  .act__foot {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  .lp .act .act__title {
+    font-size: clamp(2.3rem, 9vw, 3.2rem);
+  }
+  .act__dek {
+    font-size: 1.05rem;
+  }
+  .act__credit {
+    display: none;
+  }
+}
+/* An act's places on a drawn line: Gujarat, Maharashtra, Goa. */
+.act__route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 0;
+  margin: 1rem 0 0;
+  font: 600 0.8125rem / 1 var(--f-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--c-crimson);
+}
+.act__stop {
+  display: inline-flex;
+  align-items: center;
+}
+.act__leg {
+  position: relative;
+  width: clamp(1.6rem, 3vw, 2.8rem);
+  height: 1px;
+  margin-inline: 0.7rem;
+  background: currentColor;
+}
+.act__leg::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -2.5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.act__route-note {
+  flex-basis: 100%;
+  margin-top: 0.4rem;
+  font: italic 400 1.05rem / 1.3 var(--f-serif);
+  letter-spacing: 0;
+  text-transform: none;
+  color: #5c0d18;
 }
 .act__cue {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 1.5rem 0 0;
-  font-size: 0.78rem;
-  letter-spacing: 0.1em;
+  margin: 1.1rem 0 0;
+  font: 600 0.75rem / 1 var(--f-display);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--c-saffron-ink, #a5182b);
+  color: #8e1424;
 }
 .act__cue::before {
   content: "";
@@ -137,40 +219,76 @@
   0% { transform: scaleX(0); }
   60%, 100% { transform: scaleX(1); opacity: 0; }
 }
-.act__outro {
-  color: #fff;
+
+/* The route opening: the coast of the three states, and the line along it. */
+.act__map {
+  position: absolute;
+  right: var(--edge, var(--gutter));
+  top: calc(var(--nav-h, 4.5rem) + 1.5svh);
+  width: min(34vw, 30rem);
+  height: calc(var(--act-main-h) - var(--nav-h, 4.5rem) - 4svh);
+  overflow: visible;
+  pointer-events: none;
 }
-.js-motion .act__outro > * {
-  opacity: 0;
+.act__map-state {
+  fill: rgb(205 31 54 / 0.06);
+  stroke: var(--c-crimson);
+  stroke-linejoin: round;
 }
-.act__outro .act__dek {
-  color: rgb(255 255 255 / 0.88);
+.act__map-line {
+  fill: none;
+  stroke: var(--c-crimson);
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.act__credit {
-  max-width: 30rem;
-  margin: 1.25rem 0 0;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: rgb(255 255 255 / 0.7);
+.act__map-place {
+  fill: #ffeed3;
+  stroke: var(--c-crimson);
+}
+@media (max-width: 48rem) {
+  .act__map {
+    display: none;
+  }
 }
 
-/* Without motion: a still. The centre photograph fills the stage and the
-   title sits on it in white. */
+/* The stamp opening: the edition's frank, inked over the postcard's corner. */
+.act__stamp {
+  position: absolute;
+  z-index: 2;
+  left: 57vw;
+  top: calc(50svh - var(--act-main-h) * 0.125 - 7.5rem);
+  display: grid;
+  place-content: center;
+  gap: 0.15rem;
+  width: 9.5rem;
+  aspect-ratio: 1;
+  margin: 0;
+  border: 2px solid var(--c-crimson);
+  border-radius: 50%;
+  outline: 1px solid var(--c-crimson);
+  outline-offset: -8px;
+  rotate: -12deg;
+  text-align: center;
+  font: 600 0.75rem / 1.2 var(--f-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-crimson);
+  background: rgb(255 238 211 / 0.9);
+  pointer-events: none;
+}
+.act__stamp span:first-child {
+  font: italic 500 1.15rem / 1 var(--f-serif);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Without motion: a still. The photograph rests at its full size across the
+   top, the title on the paper beneath; the table and its devices are put away. */
 html:not(.js-motion) .act__zoom:not(.is-main),
-html:not(.js-motion) .act__intro {
+html:not(.js-motion) .act__map,
+html:not(.js-motion) .act__stamp,
+html:not(.js-motion) .act__cue {
   display: none;
-}
-html:not(.js-motion) .act__zoom.is-main .act__place {
-  width: 100%;
-  height: 100%;
-  transform: none !important;
-}
-html:not(.js-motion) .act__zoom.is-main .act__print {
-  width: 100% !important;
-  height: 100% !important;
-}
-html:not(.js-motion) .act__scrim {
-  opacity: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .act__cue::before {
