@@ -250,17 +250,21 @@
   transform: scaleX(1);
   transform-origin: left;
 }
-/* The page being read: a real element, so a page change can slide it to
-   the next page's name (app/site.css, "Page change"). */
+/* The chapter being read: one mark that glides from name to name as the
+   page scrolls (landing-nav.tsx sets its offset and width). */
+.lp-nav__links {
+  position: relative;
+}
 .lp-nav__mark {
   position: absolute;
   left: 0;
-  right: 0;
   bottom: 0;
+  width: 0;
   height: 2px;
   border-radius: 2px;
   background: var(--c-saffron);
-  view-transition-name: nav-mark;
+  pointer-events: none;
+  transition: transform 0.7s var(--m-enter), width 0.7s var(--m-enter);
 }
 .lp-nav[data-tone="light"] .lp-nav__mark {
   background: var(--c-saffron-soft);
@@ -386,33 +390,145 @@
   transform: scale(1.18);
   will-change: transform;
 }
-/* The reel: three photographs, 18s round, each cross-fading in while it
-   drifts. Opacity and transform only, so it costs nothing on scroll. */
+/* The reel: three photographs, stacked. Each state is wiped in from the
+   right behind a soft edge, with cream mist riding it (hero-reel.ts writes
+   the mask and transforms). Until the script runs, the first is shown. */
 .lp-hero__frame {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   opacity: 0;
-  animation: lp-reel 18s linear infinite;
-  animation-delay: calc(var(--i) * 6s - 0.01s);
+  will-change: transform;
 }
 .lp-hero__frame:first-child {
   opacity: 1;
 }
-@keyframes lp-reel {
-  0% { opacity: 0; transform: scale(1.12) translateX(-1.5%); }
-  6% { opacity: 1; }
-  33% { opacity: 1; }
-  40% { opacity: 0; transform: scale(1) translateX(1.5%); }
-  100% { opacity: 0; transform: scale(1) translateX(1.5%); }
+.lp-hero__frame img {
+  transform-origin: 50% 60%;
 }
-/* Once the dive begins the reel holds its frame: the subject never swaps
-   under the camera, and nothing loops off the top of the page. */
-.lp-hero__stage[data-diving] .lp-hero__frame {
-  animation-play-state: paused;
+/* The mist: a band of cream haze centred on the wipe's edge. Only shown
+   while a wipe is under way. */
+.lp-hero__mist {
+  position: absolute;
+  z-index: 3;
+  inset: -10% auto -10% 0;
+  width: 34%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgb(255 238 211 / 0.78), rgb(255 238 211 / 0.32) 55%, rgb(255 238 211 / 0));
+  filter: blur(10px);
+  will-change: transform, opacity;
 }
-@media (prefers-reduced-motion: reduce) {
-  .lp-hero__frame {
-    animation: none;
+
+/* The rail under the title: the three states as round prints, the live one
+   swollen and ringed twice in hairline, its caption clipping in beside it.
+   Pressing a print wipes the map to that state. */
+.lp-reel {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  min-height: 4.75rem;
+  pointer-events: auto;
+}
+.lp-reel__thumbs {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.lp-reel__thumb {
+  position: relative;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 2px solid var(--c-paper);
+  border-radius: 50%;
+  background: var(--c-paper);
+  box-shadow: 0 8px 20px rgb(92 13 24 / 0.22);
+  cursor: pointer;
+  transition: width 0.9s var(--m-move), height 0.9s var(--m-move), box-shadow 0.4s var(--m-enter), scale 0.4s var(--m-enter);
+}
+.lp-reel__thumb img {
+  border-radius: 50%;
+}
+.lp-reel__thumb[aria-pressed="true"] {
+  width: 4.1rem;
+  height: 4.1rem;
+}
+/* Two hairline rings around the live print, the outer one fainter. */
+.lp-reel__thumb::before,
+.lp-reel__thumb::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid var(--c-crimson);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.7;
+  transition: opacity 0.6s var(--m-enter), scale 0.9s var(--m-enter);
+}
+.lp-reel__thumb::before {
+  inset: -7px;
+  border-color: rgb(205 31 54 / 0.55);
+}
+.lp-reel__thumb::after {
+  inset: -15px;
+  border-color: rgb(205 31 54 / 0.22);
+}
+.lp-reel__thumb[aria-pressed="true"]::before,
+.lp-reel__thumb[aria-pressed="true"]::after {
+  opacity: 1;
+  scale: 1;
+}
+.lp-reel__thumb:hover {
+  scale: 1.07;
+  box-shadow: 0 12px 26px rgb(92 13 24 / 0.3);
+}
+.lp-reel__thumb:focus-visible {
+  outline: 2px solid var(--c-crimson);
+  outline-offset: 4px;
+}
+/* The caption: a short rule, the state in Garamond, the place beneath. */
+.lp-reel__cap {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  margin: 0 0 0 0.35rem;
+  padding-left: 2.6rem;
+  color: var(--c-crimson);
+}
+.lp-reel__cap::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.85rem;
+  width: 1.9rem;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.lp-reel__cap b {
+  font: 400 1.6rem / 1 var(--f-serif);
+  letter-spacing: -0.01em;
+}
+.lp-reel__cap span {
+  font: 500 0.8125rem / 1.3 var(--f-sans);
+  color: #8e1424;
+}
+@media (max-width: 40rem) {
+  .lp-reel {
+    min-height: 3.75rem;
+  }
+  .lp-reel__thumb {
+    width: 2.1rem;
+    height: 2.1rem;
+  }
+  .lp-reel__thumb[aria-pressed="true"] {
+    width: 3.2rem;
+    height: 3.2rem;
+  }
+  .lp-reel__cap b {
+    font-size: 1.3rem;
   }
 }
 .lp-hero__svg {
@@ -431,20 +547,43 @@
   stroke-width: 1.25;
   stroke-linejoin: round;
 }
-/* The 9th edition's route, drawn on the photograph in paper with crimson
-   stops. Widths are in the sheet's own units (set from the camera). */
-.lp-hero__route path {
+/* The three states of the edition, outlined on the photograph in paper.
+   The one the reel is showing (data-state-on, hero-reel.ts) is drawn bold;
+   the others stay as a hairline, so the map reads the route by itself. */
+.lp-hero__states path {
   fill: none;
   stroke: #ffeed3;
-  stroke-width: var(--w, 0.1);
-  stroke-linecap: round;
+  stroke-width: 1;
+  stroke-opacity: 0.55;
   stroke-linejoin: round;
   filter: drop-shadow(0 0 0.6px rgb(92 13 24 / 0.9));
+  transition: stroke-width 0.6s var(--m-enter), stroke-opacity 0.6s var(--m-enter);
 }
-.lp-hero__route circle {
-  fill: #ffeed3;
-  stroke: var(--c-crimson);
-  stroke-width: calc(var(--w, 0.1) * 0.8);
+.lp-hero__stage[data-state-on="IN-GJ"] .lp-hero__states [data-iso="IN-GJ"],
+.lp-hero__stage[data-state-on="IN-MH"] .lp-hero__states [data-iso="IN-MH"],
+.lp-hero__stage[data-state-on="IN-GA"] .lp-hero__states [data-iso="IN-GA"] {
+  stroke-width: 2.5;
+  stroke-opacity: 1;
+}
+
+/* The rail is the route: a hairline runs through the three prints in the
+   order of travel. */
+.lp-reel__thumbs {
+  position: relative;
+}
+.lp-reel__thumbs::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 1.25rem;
+  right: 1.25rem;
+  top: 50%;
+  height: 1px;
+  background: var(--c-crimson);
+  opacity: 0.45;
+}
+.lp-reel__thumb {
+  z-index: 0;
 }
 
 /* The title, on the paper beside the map: never on the photograph. */
@@ -1639,6 +1778,21 @@
 .lp-footer__copy {
   font-size: 0.85rem;
   color: var(--c-ink-soft);
+}
+/* Where the page's figures and words come from, said once, here, instead
+   of beside every item. */
+.lp-footer__sources {
+  flex-basis: 100%;
+  order: 2;
+  max-width: 62rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--c-ink-soft);
+  text-wrap: pretty;
+}
+.lp-footer__copy {
+  order: 3;
 }
 /* The edition's name, very large and faint, closing the page: in the flow,
    sized to the width of the page, never cut by the window's edge. */

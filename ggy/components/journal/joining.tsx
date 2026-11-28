@@ -1,16 +1,15 @@
 import { contact, upcoming } from "@/content/ggy";
-import { Button, NoteRef, Value } from "../primitives";
+import { Button, Value } from "../primitives";
 import { TicketMotion } from "../motion/ticket-motion";
 import { Readiness } from "../readiness";
-import { Head, Title } from "./head";
+import { Head } from "./head";
 import BorderGlow from "../BorderGlow";
 import HoloCard from "../HoloCard";
-import { AdmissionPath } from "./admission-path";
 
 /**
  * Joining: the one action available today, the upcoming edition set as a
- * pass whose fields are still blank, a self-check, and the admission process
- * as printed for 2025, its five steps set as a climb.
+ * pass whose fields are still blank, and a self-check. (How admission
+ * works is its own section, above the questions: admission-path.tsx.)
  */
 export function Joining() {
   return (
@@ -87,12 +86,6 @@ export function Joining() {
           <Readiness />
         </div>
 
-        <div className="j-process">
-          <Title as="h3" sub title="The admission process" em="as printed for 2025">
-            <NoteRef id="process" />
-          </Title>
-          <AdmissionPath />
-        </div>
 
       </div>
       <TicketMotion />

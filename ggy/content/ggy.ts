@@ -172,6 +172,25 @@ const photoRegistry = {
     source: "ggy-brochure",
     credit: BROCHURE_CREDIT,
   },
+  /* The brochure's own larger prints (public/images/ggy27/brochure). */
+  banyan: {
+    src: "/images/ggy27/brochure/field-visit.jpg",
+    width: 1800,
+    height: 1346,
+    alt: "Delegates, some in sun hats, standing and seated in front of a spreading banyan tree on a field visit.",
+    caption: "Delegates under a banyan tree on a field visit.",
+    source: "ggy-brochure",
+    credit: BROCHURE_CREDIT,
+  },
+  lawn: {
+    src: "/images/ggy27/brochure/ggy-4.jpg",
+    width: 1800,
+    height: 1078,
+    alt: "Delegates seated on a lawn, listening to a speaker under the trees.",
+    caption: "A session with delegates on a lawn.",
+    source: "ggy-brochure",
+    credit: BROCHURE_CREDIT,
+  },
 } satisfies Record<string, Photo>;
 
 export type PhotoKey = keyof typeof photoRegistry;
@@ -531,10 +550,11 @@ export const careerPaths = [
 ];
 
 /* Brochure p.11 */
-export const admissionSteps: { name: string; text: string; note?: NoteId }[] = [
+/* `within`: the brochure's own deadline for reaching this step from the last. */
+export const admissionSteps: { name: string; text: string; within?: string; note?: NoteId }[] = [
   { name: "Submit your application", text: "Interested candidates should submit an online application." },
-  { name: "Application review", text: "Application shall be reviewed and the selection communication will be sent within 7 working days of application submission." },
-  { name: "Payment of fees", text: "Selected candidates will have to pay the programme fee within 5 working days of receiving the confirmation email." },
+  { name: "Application review", text: "Application shall be reviewed and the selection communication will be sent within 7 working days of application submission.", within: "within 7 working days" },
+  { name: "Payment of fees", text: "Selected candidates will have to pay the programme fee within 5 working days of receiving the confirmation email.", within: "within 5 working days" },
   { name: "Payment confirmation", text: "Admissions will be based on a first-come-first-serve basis until the maximum intake." },
   { name: "Next destination", text: "10 days of exciting and self-exploratory experiences at the Yatra.", note: "duration" },
 ];

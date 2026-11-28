@@ -1,15 +1,16 @@
 import type { PhotoKey } from "@/content/ggy";
 
 /**
- * The site's pages, in reading order. One list drives the nav, the menu, the
- * footer, the home page's chapter index, the "next chapter" close of each
- * page and the curtain shown while a page changes, so they cannot disagree.
+ * The site's chapters, in reading order, on one scrolling page. One list
+ * drives the nav (and its scroll-spy mark), the menu, the footer and the act
+ * labels, so they cannot disagree.
  *
- * `n` is the act's numeral (the home page has none); `title` is the act's
- * own title, as its doorway sets it; `photo` is the print that opens it.
+ * `href` is the anchor the chapter opens at; `n` is the act's numeral (the
+ * opening has none); `title` is the act's own title, as its doorway sets it;
+ * `photo` is the print that opens it.
  */
 export type Chapter = {
-  href: string;
+  href: `#${string}`;
   label: string;
   n: string;
   title: string;
@@ -17,25 +18,25 @@ export type Chapter = {
 };
 
 export const CHAPTERS: Chapter[] = [
-  { href: "/", label: "The Yatra", n: "", title: "Good Governance Yatra", photo: "cohort" },
-  { href: "/journey", label: "Journey", n: "I", title: "Along the western coast", photo: "highCourt" },
-  { href: "/programme", label: "Programme", n: "II", title: "How the days are spent", photo: "lectureHall" },
-  { href: "/past-editions", label: "Past Editions", n: "III", title: "The record so far", photo: "flagOff" },
-  { href: "/voices", label: "Voices", n: "IV", title: "Voices of GGY", photo: "fieldGroup" },
-  { href: "/admissions", label: "Admissions", n: "V", title: "Joining the next edition", photo: "oldSecretariat" },
+  { href: "#top", label: "The Yatra", n: "", title: "Good Governance Yatra", photo: "cohort" },
+  { href: "#act-where", label: "Journey", n: "I", title: "Along the western coast", photo: "highCourt" },
+  { href: "#act-how", label: "Programme", n: "II", title: "How the days are spent", photo: "lectureHall" },
+  { href: "#act-proof", label: "Past Editions", n: "III", title: "The record so far", photo: "flagOff" },
+  { href: "#act-voices", label: "Voices", n: "IV", title: "Voices of GGY", photo: "lawn" },
+  { href: "#act-joining", label: "Admissions", n: "V", title: "Joining the next edition", photo: "banyan" },
 ];
 
 /** Where "Apply Now" leads until an application form is published. */
-export const APPLY_HREF = "/admissions#connect";
+export const APPLY_HREF = "#connect";
 
-/** The chapter a path belongs to (the home page for anything unknown). */
-export function chapterOf(path: string): Chapter {
-  const clean = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
-  return CHAPTERS.find((c) => c.href === clean) ?? CHAPTERS[0];
-}
-
-/** The chapter after this one, or none after the last. */
-export function nextChapter(href: string): Chapter | undefined {
-  const i = CHAPTERS.findIndex((c) => c.href === href);
-  return i >= 0 ? CHAPTERS[i + 1] : undefined;
-}
+/**
+ * The old chapter pages, and the place on the one page each now opens at.
+ * next.config.ts redirects them, so shared links keep working.
+ */
+export const OLD_PAGES: Record<string, string> = {
+  "/journey": "act-where",
+  "/programme": "act-how",
+  "/past-editions": "act-proof",
+  "/voices": "act-voices",
+  "/admissions": "act-joining",
+};

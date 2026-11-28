@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { atlas } from "@/lib/atlas";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { about, components, photos } from "@/content/ggy";
+import { about, BROCHURE, components, CONCEPT_NOTE, photos } from "@/content/ggy";
 import { contact27 } from "@/content/ggy27";
 import { APPLY_HREF, CHAPTERS } from "@/lib/chapters";
 
@@ -44,8 +44,8 @@ export function GroundBand() {
 /** Two tall photographs, stepped: the institutions, and the people who run them. */
 export function FieldCards() {
   const cards = [
-    { title: "The institutions", text: field.text, photo: photos.lectureHall, href: "/journey" },
-    { title: "The people", text: `${policy.text} ${cases.text}`, photo: photos.openLandscape, href: "/voices#people" },
+    { title: "The institutions", text: field.text, photo: photos.lectureHall, href: "#act-where" },
+    { title: "The people", text: `${policy.text} ${cases.text}`, photo: photos.openLandscape, href: "#people" },
   ];
   return (
     <section className="lp-field" data-nav="dark" aria-labelledby="lp-field-title">
@@ -98,7 +98,7 @@ export function ComeAndSee() {
         <h2 id="lp-connect-title" className="lp-connect__title" data-m="lines">
           Come and see how India is <em>governed</em>, state by state.
         </h2>
-        <a href="/admissions#connect" className="lp-pill lp-pill--solid lp-connect__go" data-m="rise" data-m-delay="0.2">
+        <a href="#connect" className="lp-pill lp-pill--solid lp-connect__go" data-m="rise" data-m-delay="0.2">
           Admissions and contact
         </a>
       </div>
@@ -108,10 +108,10 @@ export function ComeAndSee() {
 
 const FOOTER_LINKS = [
   ...CHAPTERS.map((c) => ({ href: c.href, label: c.label })),
-  { href: "/#visits", label: "Key Visits" },
-  { href: "/programme#programme", label: "Field Visits" },
-  { href: "/programme#interact", label: "Interact & Learn" },
-  { href: "/admissions#questions", label: "FAQs" },
+  { href: "#visits", label: "Key Visits" },
+  { href: "#programme", label: "Field Visits" },
+  { href: "#interact", label: "Interact & Learn" },
+  { href: "#questions", label: "FAQs" },
   { href: APPLY_HREF, label: "Apply" },
 ];
 
@@ -127,7 +127,7 @@ export function LandingFooter() {
     <footer id="notes" className="lp-footer" data-nav="dark" aria-label="Contact and contents">
       <div className="lp-footer__top">
         <div className="lp-footer__brand">
-          <Link href="/" aria-label="Rashtram School of Public Leadership, Rishihood University: the Yatra’s home page">
+          <Link href="#top" aria-label="Rashtram School of Public Leadership, Rishihood University: the Yatra’s home page">
             {/* eslint-disable-next-line @next/next/no-img-element -- pre-sized logo */}
             <img src="/images/ggy27/brand/rashtram-color.png" alt="" width={900} height={271} className="lp-footer__logo" />
           </Link>
@@ -168,6 +168,9 @@ export function LandingFooter() {
             </Link>
           ))}
         </nav>
+        <p className="lp-footer__sources">
+          Sources. Figures, programme details, names and quotations on this page are from the {BROCHURE} and the {CONCEPT_NOTE}, reproduced as printed. The programme described is the 2025 edition’s; the stops, dates and format of the upcoming edition will be confirmed with its itinerary.
+        </p>
         <p className="lp-footer__copy">{c.copyright}</p>
       </div>
       <p className="lp-footer__mark" aria-hidden="true">

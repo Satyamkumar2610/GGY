@@ -568,7 +568,7 @@
   stroke-width: 1.8;
   fill: rgb(255 238 211 / 0.16);
 }
-/* The Yatra in five figures: a row of large numerals under the claim,
+/* The Yatra in four figures: a row of large numerals under the claim,
    divided by hairlines, never boxed. */
 .j-stats {
   display: grid;
@@ -638,13 +638,14 @@
 }
 @media (min-width: 48rem) {
   .j-stats {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .j-stats__item + .j-stats__item {
     padding-left: clamp(0.75rem, 1.6vw, 1.5rem);
     border-left: 1px solid rgb(255 238 211 / 0.2);
   }
 }
+
 @media (max-width: 47.99rem) {
   .j-stats__item:last-child {
     grid-column: 1 / -1;
@@ -2251,4 +2252,69 @@
 }
 .fs-card__cap small {
   font-size: 0.8rem;
+}
+
+/* The photograph in flight from a print on the strip to the viewer
+   (field-gallery.tsx). Above the viewer while it fades up behind it. */
+.fp-flight {
+  position: fixed;
+  z-index: 90;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow: 0 40px 80px -30px rgb(30 2 6 / 0.7);
+  will-change: left, top, width, height;
+}
+.fp-flight img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The four words, inked one after another (band-words.tsx): a cream
+   outline waits under each, the fill wipes across it, and the brochure's
+   line for the word rises beneath. */
+.j-words .j-word {
+  display: inline-grid;
+  align-content: start;
+  justify-items: start;
+}
+.j-words .j-word__ghost,
+.j-words .j-word__fill {
+  grid-area: 1 / 1;
+  font-family: var(--f-serif);
+  font-weight: 400;
+}
+.j-word__ghost {
+  color: transparent;
+  -webkit-text-stroke: 1px #ffeed3;
+}
+.j-word__fill {
+  color: #ffeed3;
+}
+.j-words .j-word__line {
+  display: block;
+  grid-area: 2 / 1;
+  max-width: 15rem;
+  margin-top: 0.9rem;
+  font: italic 400 clamp(0.95rem, 1.1vw, 1.1rem) / 1.35 var(--f-serif);
+  letter-spacing: 0;
+  white-space: normal;
+  color: #ffeed3;
+}
+.j-words .j-word:last-child {
+  justify-items: end;
+  text-align: right;
+}
+@media (max-width: 47.99rem) {
+  .j-words {
+    row-gap: 1.6rem;
+  }
+  .j-words .j-word:nth-child(even) {
+    justify-items: end;
+    text-align: right;
+  }
+  .j-word__line {
+    max-width: 10rem;
+    font-size: 0.9rem;
+  }
 }

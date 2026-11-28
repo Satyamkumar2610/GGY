@@ -86,9 +86,8 @@ export function Stages() {
       <div className="j-reel__track" data-reel-track>
         <div className="j-reel__stage">
           <div className="j-wrap">
-            <Head id="learning-title" title="Four stages of a" em="personal learning journey">
-              <p>As described for the 2025 edition. The format of the upcoming edition will be confirmed with its programme.</p>
-            </Head>
+            {/* Sourcing ("as described for the 2025 edition") lives in the footer's note. */}
+            <Head id="learning-title" title="Four stages of a" em="personal learning journey" />
             <ol className="j-reel">
               {learningJourney.map((s, i) => (
                 <li key={s.name} className="j-reel__item">

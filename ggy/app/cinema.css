@@ -96,7 +96,7 @@
   color: #8e1424;
 }
 
-/* The paper foot: the folio and the title on the left, the dek on the right. */
+/* The paper foot: the title on the left, the dek on the right. */
 .act__foot {
   position: absolute;
   z-index: 3;
@@ -107,19 +107,6 @@
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
   align-items: end;
   gap: 1rem clamp(2rem, 5vw, 5rem);
-}
-.act__folio {
-  display: flex;
-  gap: 0.6em;
-  margin: 0 0 0.6rem;
-  font: 500 1rem / 1 var(--f-serif);
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
-  color: #8e1424;
-}
-.act__folio span + span::before {
-  content: "—";
-  margin-right: 0.6em;
 }
 .lp .act .act__title {
   margin: 0;
@@ -221,34 +208,35 @@
 }
 
 /* The route opening: the coast of the three states, and the line along it. */
-.act__map {
+/* The coast opening: the photograph clipped to Gujarat, Maharashtra and
+   Goa, their edges drawn in crimson, the names on the sea beside each state.
+   The camera is written by act.tsx (coastCamera). */
+.act__sheet {
   position: absolute;
-  right: var(--edge, var(--gutter));
-  top: calc(var(--nav-h, 4.5rem) + 1.5svh);
-  width: min(34vw, 30rem);
-  height: calc(var(--act-main-h) - var(--nav-h, 4.5rem) - 4svh);
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   overflow: visible;
   pointer-events: none;
 }
-.act__map-state {
-  fill: rgb(205 31 54 / 0.06);
-  stroke: var(--c-crimson);
-  stroke-linejoin: round;
-}
-.act__map-line {
+.act__sheet-edge {
   fill: none;
   stroke: var(--c-crimson);
-  stroke-linecap: round;
+  stroke-width: 1.25;
   stroke-linejoin: round;
 }
-.act__map-place {
-  fill: #ffeed3;
-  stroke: var(--c-crimson);
+.act__sheet-name {
+  font-family: var(--f-serif);
+  font-style: italic;
+  fill: var(--c-crimson);
 }
-@media (max-width: 48rem) {
-  .act__map {
-    display: none;
-  }
+/* Its photograph is full size from the start: the window is what opens. */
+.js-motion .act--coast .act__zoom.is-main {
+  transform: none;
+}
+html:not(.js-motion) .act__sheet {
+  display: none;
 }
 
 /* The stamp opening: the edition's frank, inked over the postcard's corner. */
@@ -285,7 +273,6 @@
 /* Without motion: a still. The photograph rests at its full size across the
    top, the title on the paper beneath; the table and its devices are put away. */
 html:not(.js-motion) .act__zoom:not(.is-main),
-html:not(.js-motion) .act__map,
 html:not(.js-motion) .act__stamp,
 html:not(.js-motion) .act__cue {
   display: none;

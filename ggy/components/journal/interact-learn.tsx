@@ -75,11 +75,10 @@ export function InteractLearn() {
                   </span>
                   <h3 className="x-take__name">{t.name}</h3>
                   <p className="x-take__text">{t.text}</p>
-                  <p className="x-take__src">{t.src}</p>
                 </li>
               ))}
             </ol>
-            <a href="/voices#people" className="x-prog__more x-take__more">
+            <a href="#people" className="x-prog__more x-take__more">
               The people past delegates have met
               <ArrowDown aria-hidden="true" strokeWidth={1.6} />
             </a>

@@ -15,12 +15,11 @@ export function Questions() {
   const [open, setOpen] = useState<number | null>(0);
   const id = useId();
   return (
-    <section id="questions" className="j-sec j-paper x-faqc" data-nav="dark" data-j-station="questions" data-arch aria-labelledby="questions-title">
+    <section id="questions" className="j-sec j-paper x-faqc" data-nav="dark" data-j-station="questions" aria-labelledby="questions-title">
       <div className="j-wrap">
         <header className="x-faqc__head">
           <Star />
           <Title id="questions-title" title="Frequently asked" em="questions" />
-          <p className="x-faqc__note">Answers use only the 2025 brochure and the confirmed route.</p>
         </header>
 
         <ul className="x-faqc__list">

@@ -26,9 +26,9 @@ export function SmoothScroll() {
       syncTouch: false,
       autoRaf: false,
       easing: glide,
-      // Links to a place on the page are handled by the page transition
-      // (components/site/page-transition.tsx), which also covers links
-      // to a place on another page.
+      // Links to a place on the page are handled by the anchor glide
+      // (components/site/anchor-scroll.tsx), which also covers links
+      // to the old chapter pages.
     });
     lenis.on("scroll", ScrollTrigger.update);
     (window as unknown as { __lenis?: Lenis }).__lenis = lenis;

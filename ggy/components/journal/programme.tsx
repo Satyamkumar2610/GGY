@@ -4,7 +4,6 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, Award, ClipboardList, Lightbulb, Presentation, Route, type LucideIcon } from "lucide-react";
-import { BROCHURE } from "@/content/ggy";
 import { certification, fieldWork } from "@/content/ggy27";
 import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { NoteRef } from "../primitives";
@@ -84,7 +83,7 @@ export function Programme() {
     <section ref={root} id="programme" className="j-sec j-paper x-prog" data-arch data-nav="dark" data-j-station="programme" aria-labelledby="programme-title">
       <div className="j-wrap">
         <Head id="programme-title" title="Field visits &" em="project experience">
-          <p>Out of the lecture hall and into the places where policy is carried out: sites, offices and villages, with work to do in each. As the {BROCHURE} describes it.</p>
+          <p>Out of the lecture hall and into the places where policy is carried out: sites, offices and villages, with work to do in each.</p>
         </Head>
 
         <div className="x-prog__grid" data-prog-grid>
@@ -171,7 +170,7 @@ export function Programme() {
                 <b>GGY Certification.</b> {certification}
               </span>
             </p>
-            <a href="/past-editions#itinerary" className="x-prog__more">
+            <a href="#itinerary" className="x-prog__more">
               Read the field notes from 2025
               <ArrowDown aria-hidden="true" strokeWidth={1.6} />
             </a>

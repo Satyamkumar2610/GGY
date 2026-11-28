@@ -5,7 +5,7 @@ import { Flag, GraduationCap, Landmark, MapPinned, TrainFront, type LucideIcon }
 
 const FIG_ICONS: LucideIcon[] = [Flag, MapPinned, GraduationCap, Landmark];
 import { AnimatePresence, motion } from "motion/react";
-import { CONCEPT_NOTE, conceptFigures, pastEditions, previousEdition } from "@/content/ggy";
+import { conceptFigures, pastEditions, previousEdition } from "@/content/ggy";
 import { editionPhotos } from "@/content/ggy27";
 import { atlas, ROUTE_ISO, stateByIso } from "@/lib/atlas";
 import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
@@ -189,7 +189,6 @@ export function Decade() {
             );
           })}
         </dl>
-        <p className="j-meta j-figs__src">Figures from the {CONCEPT_NOTE}, ahead of the next edition.</p>
 
         <div className="j-decade x-decade">
           <ol className="j-years x-years">
