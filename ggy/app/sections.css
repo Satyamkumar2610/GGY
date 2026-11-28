@@ -2,7 +2,7 @@
    Sections rebuilt as components (Nov 2026 pass).
 
    Every block below is scoped by an x- prefix and owned by one component:
-   x-climb    admission process        components/journal/admission-path.tsx
+   x-steps    how admission works      components/journal/admission-path.tsx
    x-contact  contact strip            components/journal/joining.tsx
    x-ready    readiness self-check     components/readiness.tsx
    x-faq      questions                components/journal/questions.tsx
@@ -18,57 +18,113 @@
   --x-hair-dark: rgb(255 238 211 / 0.14);
 }
 
-/* ---- Admission process: a stair ------------------------------------
-   Five steps set straight on the crimson, each a step higher than the last:
-   a hairline, a large Garamond numeral, the step's name and its text. */
-
-.x-climb {
-  margin-top: clamp(2rem, 4vw, 3rem);
-}
-.x-climb__list {
+/* ---- How admission works: five cards -------------------------------
+   components/journal/admission-path.tsx. Each step a card on the paper
+   (the shared .x-card, lifted on hover): a large Garamond numeral, the
+   step, its text, and at its foot the deadline the brochure gives. Arrows
+   between the cards carry the order; the last, the Yatra, is crimson. */
+.x-steps__row {
   display: grid;
-  gap: 2.25rem 1.5rem;
-  margin: 0;
+  gap: 1.25rem;
+  margin: var(--j-block, 3rem) 0 0;
   padding: 0;
   list-style: none;
 }
-.x-climb__step {
-  padding-top: 1rem;
-  border-top: 1px solid #ffeed3;
-  color: #ffeed3;
+.lp .x-steps__card.x-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: visible;
+  min-height: 19rem;
+  padding: clamp(1.4rem, 1.8vw, 1.75rem);
+  background: #fff6e6;
 }
-.x-climb__n {
-  margin: 0 0 0.75rem;
-  font: 400 clamp(3.5rem, 5vw, 5rem) / 0.85 var(--f-serif);
-  font-variant-numeric: oldstyle-nums;
-  color: #ffeed3;
+.x-steps__n {
+  padding-bottom: 1.6rem;
+  font: 400 clamp(3.4rem, 4.2vw, 4.4rem) / 0.8 var(--f-serif);
+  font-variant-numeric: lining-nums;
+  color: var(--c-crimson);
 }
-.lp .lp-chapters .x-climb__name,
-.lp .x-climb__name {
-  margin: 0 0 0.6rem;
-  font: 400 clamp(1.35rem, 1.6vw, 1.6rem) / 1.15 var(--f-serif);
-  color: #ffeed3;
-}
-.x-climb__text {
+.lp .x-steps__name {
   margin: 0;
-  overflow-wrap: anywhere;
-  hyphens: auto;
-  font-size: 0.95rem;
-  line-height: 1.55;
+  font: 400 clamp(1.35rem, 1.1rem + 0.6vw, 1.6rem) / 1.1 var(--f-serif);
+  color: var(--c-crimson);
+}
+.x-steps__text {
+  margin: 0;
+  font: 400 0.95rem / 1.55 var(--f-sans);
+  color: #5c0d18;
+  text-wrap: pretty;
+}
+.x-steps__when {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: auto 0 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgb(205 31 54 / 0.2);
+  font: italic 400 1.05rem / 1.2 var(--f-serif);
+  color: var(--c-crimson);
+}
+.x-steps__when svg {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+/* The destination: crimson, the type in cream. */
+.lp .x-steps__card.x-card.is-end {
+  background: var(--c-crimson);
+}
+.x-steps__card.is-end :is(.x-steps__n, .x-steps__name, .x-steps__text) {
   color: #ffeed3;
 }
-@media (min-width: 40rem) {
-  .x-climb__list {
+.x-steps__card.is-end .note-ref,
+.x-steps__card.is-end button {
+  color: #ffeed3;
+}
+/* The arrow to the next card: a small ring centred on the gap between them.
+   Placed with offsets only: GSAP owns its transform (it pops in). */
+.x-steps__arrow {
+  --a: 2.25rem;
+  position: absolute;
+  z-index: 2;
+  left: calc(50% - var(--a) / 2);
+  bottom: calc(-0.625rem - var(--a) / 2);
+  display: grid;
+  place-items: center;
+  width: var(--a);
+  height: var(--a);
+  border-radius: 50%;
+  background: var(--c-crimson);
+  color: #ffeed3;
+  box-shadow: 0 0 0 5px var(--c-paper);
+}
+.x-steps__arrow svg {
+  width: 1rem;
+  height: 1rem;
+  rotate: 90deg;
+}
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+  .x-steps__row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .x-steps__arrow {
+    display: none;
   }
 }
 @media (min-width: 64rem) {
-  .x-climb__list {
+  .x-steps__row {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    align-items: start;
+    gap: 1.5rem;
   }
-  .x-climb__step {
-    margin-top: calc((4 - var(--i)) * clamp(2rem, 3.4vw, 3.25rem));
+  .x-steps__arrow {
+    left: auto;
+    right: calc(-0.75rem - var(--a) / 2);
+    top: calc(3.1rem - var(--a) / 2);
+    bottom: auto;
+  }
+  .x-steps__arrow svg {
+    rotate: none;
   }
 }
 
@@ -2383,48 +2439,6 @@ a.x-contact__item:hover .x-contact__go {
   color: var(--c-saffron-soft);
 }
 
-/* ---- Departure: what each cover word stands for -------------------- */
-
-@media (min-width: 64rem) and (hover: hover) {
-  .j-words span[data-tip] {
-    position: relative;
-    cursor: default;
-  }
-  .j-words span[data-tip]::after {
-    content: attr(data-tip);
-    position: absolute;
-    left: 0;
-    top: calc(100% + 0.6rem);
-    width: max-content;
-    max-width: 19rem;
-    font: 400 italic 1.05rem / 1.35 var(--f-serif);
-    font-variation-settings: normal;
-    letter-spacing: 0;
-    white-space: normal;
-    color: var(--c-saffron-soft);
-    opacity: 0;
-    translate: 0 -0.4rem;
-    transition: opacity 350ms ease, translate 450ms var(--ease);
-    pointer-events: none;
-  }
-  .j-words span[data-tip]:last-child::after {
-    left: auto;
-    right: 0;
-    text-align: right;
-  }
-  .j-words span[data-tip]:hover::after {
-    opacity: 1;
-    translate: 0 0;
-  }
-  /* The word in hand stays bright; the others step back. */
-  .j-words:has(span:hover) span:not(:hover) {
-    color: #ffeed3;
-  }
-  .j-words span {
-    transition: color 350ms ease;
-  }
-}
-
 /* ---- Four stages: a labelled stepper ------------------------------- */
 
 .j-reel__ticks i span {
@@ -2562,7 +2576,7 @@ a.x-contact__item:hover .x-contact__go {
   padding-inline: 15%;
   text-align: center;
   text-wrap: balance;
-  font: 600 clamp(0.75rem, 0.9vw, 0.8rem) / 1.2 var(--f-display);
+  font: 600 0.875rem / 1.2 var(--f-display);
   color: var(--c-crimson);
 }
 /* Pointed at, the hand opens: each print straightens and moves out along
@@ -3564,4 +3578,9 @@ a.x-contact__item:hover .x-contact__go {
   .x-routemap {
     max-height: 26svh;
   }
+}
+
+/* Admission and the questions share the paper: close the gap between them. */
+.lp .j-sec.x-steps {
+  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
 }

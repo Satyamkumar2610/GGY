@@ -34,7 +34,9 @@ export function lockScroll(on: boolean) {
 /** Scroll smoothly to a position, through Lenis when it is running. */
 export function scrollToY(y: number) {
   const l = lenis();
-  if (l) l.scrollTo(y, { duration: durationFor(y - window.scrollY), easing: glide });
+  // Forced: a link pressed in the open menu glides even while the menu
+  // still holds the page still (it lets go a moment later).
+  if (l) l.scrollTo(y, { duration: durationFor(y - window.scrollY), easing: glide, force: true });
   else window.scrollTo({ top: y, behavior: reduced() ? "auto" : "smooth" });
 }
 

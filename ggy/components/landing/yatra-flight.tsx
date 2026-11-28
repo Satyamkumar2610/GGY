@@ -3,25 +3,20 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { scrollToElement } from "@/lib/scroll";
 import { atlas, atLeast, fit, lerpCamera, project, stateByIso, unionBox, type Box, type Camera } from "@/lib/atlas";
-import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { EASE } from "@/lib/motion/tokens";
 import { journeyPlaces } from "@/content/ggy27";
 import { upcoming } from "@/content/ggy";
-import { ArrowRight, Moon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { STATE_TEXTURE } from "@/components/atlas/atlas-map";
-
-import { hops, type Pt } from "@/lib/route";
+import { hops, joined, type Pt } from "@/lib/route";
 
 const ORDER = ["IN-GJ", "IN-MH", "IN-GA"] as const;
 type Iso = (typeof ORDER)[number];
 const STATE_NAME: Record<Iso, string> = { "IN-GJ": "Gujarat", "IN-MH": "Maharashtra", "IN-GA": "Goa" };
 
-/** The tentative places, in order of travel, numbered within their state. */
-const PLACES = journeyPlaces.map((p, i) => {
-  const si = ORDER.indexOf(p.iso);
-  const n = journeyPlaces.slice(0, i).filter((q) => q.iso === p.iso).length + 1;
-  return { ...p, i, n, si, pt: project(p.lon, p.lat) as Pt };
-});
+/** The tentative places, in order of travel. */
+const PLACES = journeyPlaces.map((p, i) => ({ ...p, i, si: ORDER.indexOf(p.iso), pt: project(p.lon, p.lat) as Pt }));
 
 /** Each state's name in its own script (content/ggy.ts; to be reviewed by a native speaker before launch). */
 const NATIVE = Object.fromEntries(upcoming.states.map((s) => [s.name, { text: s.native, lang: s.lang }]));
@@ -36,11 +31,12 @@ const STATES = ORDER.map((iso, si) => ({
   indicative: PLACES.some((p) => p.iso === iso && p.indicative),
 }));
 
-/** The steps of the reading: each state, then the whole route. */
 const STEPS = [...STATES.map((s) => s.name), "All three"];
 const ALL = STATES.length;
 
-const HOPS = hops(PLACES.map((p) => p.pt)).map((d, k) => ({ d, k, si: PLACES[k].si === PLACES[k + 1].si ? PLACES[k].si : -1 }));
+/** The whole route as one line, and each hop on its own (measured for the scroll). */
+const ROUTE_D = joined(PLACES.map((p) => p.pt));
+const HOPS = hops(PLACES.map((p) => p.pt));
 
 const grow = (b: Box | number[], f: number): Box => {
   const cx = (b[0] + b[2]) / 2;
@@ -49,63 +45,79 @@ const grow = (b: Box | number[], f: number): Box => {
   const h = ((b[3] - b[1]) * f) / 2;
   return [cx - w, cy - h, cx + w, cy + h];
 };
-
 /** Atlas units in one degree of latitude, here on the western coast. */
 const DEG = Math.abs(project(73, 16)[1] - project(73, 17)[1]);
 const OVERVIEW = grow(unionBox(ORDER), 1.08);
-/** Each state's frame: its places, with room beside them for the labels. */
 const STATE_BOX = STATES.map(({ places }) => {
   const xs = places.map((p) => p.pt[0]);
   const ys = places.map((p) => p.pt[1]);
-  const b: Box = [Math.min(...xs) - DEG * 0.95, Math.min(...ys) - DEG * 0.35, Math.max(...xs) + DEG * 0.95, Math.max(...ys) + DEG * 0.35];
-  return atLeast(b, DEG * 0.8);
+  const b: Box = [Math.min(...xs) - DEG * 1.1, Math.min(...ys) - DEG * 0.45, Math.max(...xs) + DEG * 1.1, Math.max(...ys) + DEG * 0.45];
+  return atLeast(b, DEG * 1.2);
 });
-
 const context = atlas.states.filter((s) => !ORDER.includes(s.iso as Iso));
 const VIEWBOX = OVERVIEW.map((v, i) => (i < 2 ? v : v - OVERVIEW[i - 2])).join(" ");
 
-/** Screen offsets for the state names in the whole-route view. */
-const NAME_SHIFT: [number, number][] = [
-  [-44, -14],
-  [24, 0],
-  [26, 0],
-];
+/** A state's photograph, cut to the state's own shape. */
+function StatePrint({ s }: { s: (typeof STATES)[number] }) {
+  const [x0, y0, x1, y1] = s.geo.bounds;
+  const p = (x1 - x0) * 0.04;
+  const id = `x-coast-clip-${s.iso}`;
+  return (
+    <svg className="x-coast__print" viewBox={`${x0 - p} ${y0 - p} ${x1 - x0 + 2 * p} ${y1 - y0 + 2 * p}`} aria-hidden="true" data-coast-print>
+      <defs>
+        <clipPath id={id}>
+          <path d={s.geo.d} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id})`}>
+        <image data-coast-img href={STATE_TEXTURE[s.iso]} x={x0 - p} y={y0 - p} width={x1 - x0 + 2 * p} height={y1 - y0 + 2 * p} preserveAspectRatio="xMidYMid slice" />
+      </g>
+      <path className="x-coast__print-edge" data-coast-edge d={s.geo.d} vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
 
 /**
- * The journey, read as a walk down the coast. The map is pinned beside the
- * text; the states follow one another in the reading column (each headed by
- * its name in its own script, its places and stops listed under it), and as
- * each reaches the middle of the screen the map flies in to it and lights
- * its stretch of the route. The walk ends on the whole route. Nothing is
- * hidden behind a tab: everything is on the page, in order of travel.
+ * The journey, read as a walk down the coast.
+ *
+ * The map is pinned beside the reading column and drawn only in line: the
+ * three states on the paper, the planned route as a faint thread. As the
+ * reader goes down the stops, the route is drawn in crimson behind them,
+ * a marker riding its leading edge, and each place it reaches is filled
+ * in; the map flies in to the state being read. Each state opens with its
+ * photograph cut to the state's own shape, its name in its own script, and
+ * the stops set as plain type.
+ *
+ * The scroll writes only the line's length and the marker's position, from
+ * numbers measured when the page lays out: no layout reads per frame.
  */
 export function YatraFlight() {
   const root = useRef<HTMLElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
-  const [hot, setHot] = useState<number | null>(null);
   const activeRef = useRef(active);
   const cam = useRef<Camera | null>(null);
   const frames = useRef<{ C0: Camera; CS: Camera[] } | null>(null);
+  /** How far along the route the reader is, in atlas units. */
+  const along = useRef(0);
 
-  /** Writes a camera to the map and moves the pins with it. No layout reads. */
+  /** Writes the camera and the route's progress to the map. No layout reads. */
   const apply = useCallback((c: Camera) => {
     cam.current = c;
     const el = mapRef.current;
     if (!el) return;
     el.querySelector<SVGGElement>("[data-cam]")?.setAttribute("transform", `translate(${c.x.toFixed(2)} ${c.y.toFixed(2)}) scale(${c.k.toFixed(5)})`);
+    const line = el.querySelector<SVGPathElement>("[data-travelled]");
+    if (line) line.setAttribute("stroke-width", (2.4 / c.k).toFixed(4));
     el.querySelectorAll<HTMLElement>("[data-pin]").forEach((pin) => {
       const p = PLACES[Number(pin.dataset.pin)].pt;
       pin.style.transform = `translate3d(${(p[0] * c.k + c.x).toFixed(1)}px, ${(p[1] * c.k + c.y).toFixed(1)}px, 0)`;
     });
-    // State names sit on their photographs, clear of the route; Goa's is
-    // set beside its small state, on the open ground.
-    el.querySelectorAll<HTMLElement>("[data-name]").forEach((n) => {
-      const i = Number(n.dataset.name);
-      const g = STATES[i].geo;
-      const [dx, dy] = NAME_SHIFT[i];
-      n.style.transform = `translate3d(${(g.cx * c.k + c.x + dx).toFixed(1)}px, ${(g.cy * c.k + c.y + dy).toFixed(1)}px, 0)`;
-    });
+    const head = el.querySelector<HTMLElement>("[data-head]");
+    if (line && head) {
+      const pt = line.getPointAtLength(along.current);
+      head.style.transform = `translate3d(${(pt.x * c.k + c.x).toFixed(1)}px, ${(pt.y * c.k + c.y).toFixed(1)}px, 0)`;
+    }
   }, []);
 
   const target = (i: number) => {
@@ -113,7 +125,6 @@ export function YatraFlight() {
     return i === ALL ? f.C0 : f.CS[i];
   };
 
-  // Frames are measured from the map box, on mount and on resize.
   useLayoutEffect(() => {
     const el = mapRef.current!;
     const svg = el.querySelector("svg")!;
@@ -121,29 +132,27 @@ export function YatraFlight() {
     const measure = () => {
       const W = el.clientWidth;
       const H = el.clientHeight;
-      const small = W < 640;
-      const f: Box = small ? [W * 0.08, H * 0.08, W * 0.92, H * 0.92] : [W * 0.06, H * 0.09, W * 0.94, H * 0.91];
+      const f: Box = W < 640 ? [W * 0.1, H * 0.1, W * 0.9, H * 0.9] : [W * 0.08, H * 0.08, W * 0.92, H * 0.92];
       frames.current = { C0: fit(OVERVIEW, f), CS: STATE_BOX.map((b) => fit(b, f)) };
     };
     measure();
-    apply(target(active));
+    apply(target(activeRef.current));
     const ro = new ResizeObserver(() => {
       measure();
       apply(target(activeRef.current));
     });
     ro.observe(el);
     return () => ro.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [apply]);
 
-  // On a change of tab the camera flies from wherever it is to the new frame.
+  // On a change of state the camera flies from wherever it is to the new frame.
   useEffect(() => {
     activeRef.current = active;
     if (!frames.current || !cam.current) return;
     const from = { ...cam.current };
     const to = target(active);
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (still) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       apply(to);
       return;
     }
@@ -155,22 +164,87 @@ export function YatraFlight() {
     return () => {
       tw.kill();
     };
+     
   }, [active, apply]);
 
-  // Each step takes the map as it crosses the middle of the screen. Only a
-  // change of step sets state; the scroll itself writes nothing.
   useGSAP(
     () => {
-      const steps = gsap.utils.toArray<HTMLElement>("[data-step]");
-      steps.forEach((el) => {
-        const i = Number(el.dataset.step);
-        ScrollTrigger.create({
-          trigger: el,
-          start: "top 55%",
-          end: "bottom 55%",
-          onToggle: (self) => self.isActive && setActive(i),
+      const el = root.current!;
+      // Each state takes the map as it crosses the middle of the screen.
+      gsap.utils.toArray<HTMLElement>("[data-step]").forEach((s) => {
+        const i = Number(s.dataset.step);
+        ScrollTrigger.create({ trigger: s, start: "top 55%", end: "bottom 55%", onToggle: (self) => self.isActive && setActive(i) });
+      });
+
+      /* ---- The route is drawn as the stops are read ------------------ */
+      const line = el.querySelector<SVGPathElement>("[data-travelled]")!;
+      const total = line.getTotalLength();
+      // Length of the route up to each place, from the hops measured on their own.
+      const marks = [0];
+      el.querySelectorAll<SVGPathElement>("[data-hop]").forEach((h, k) => marks.push(marks[k] + h.getTotalLength()));
+      const rows = gsap.utils.toArray<HTMLElement>("[data-place-row]");
+      const pins = gsap.utils.toArray<HTMLElement>("[data-pin]");
+      let ys: number[] = [];
+      let reached = -1;
+
+      const draw = (len: number) => {
+        along.current = len;
+        line.style.strokeDasharray = `${len.toFixed(2)} ${(total + 1).toFixed(2)}`;
+        let r = -1;
+        marks.forEach((m, i) => len >= m - 0.5 && (r = i));
+        if (r !== reached) {
+          reached = r;
+          pins.forEach((p, i) => p.classList.toggle("is-reached", i <= r));
+        }
+        if (cam.current) apply(cam.current);
+      };
+      const measure = () => {
+        ys = rows.map((r) => r.getBoundingClientRect().top + window.scrollY + r.offsetHeight * 0.3);
+      };
+      const update = () => {
+        const y = window.scrollY + window.innerHeight * 0.55;
+        if (!ys.length || y <= ys[0]) return draw(0);
+        if (y >= ys[ys.length - 1]) return draw(total);
+        let i = 0;
+        while (i < ys.length - 2 && y >= ys[i + 1]) i++;
+        const f = (y - ys[i]) / (ys[i + 1] - ys[i]);
+        draw(marks[i] + (marks[i + 1] - marks[i]) * gsap.utils.clamp(0, 1, f));
+      };
+
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (still) {
+        draw(total);
+        return;
+      }
+      measure();
+      update();
+      const st = ScrollTrigger.create({
+        trigger: el,
+        start: "top bottom",
+        end: "bottom top",
+        onRefresh: () => {
+          measure();
+          update();
+        },
+        onUpdate: update,
+      });
+
+      // Each state's print: its outline draws, then the photograph settles in it.
+      const mm = gsap.matchMedia();
+      mm.add(MOTION_QUERIES.any, () => {
+        gsap.utils.toArray<SVGSVGElement>("[data-coast-print]").forEach((p) => {
+          const tl = gsap.timeline({ scrollTrigger: { trigger: p, start: "top 82%", once: true } });
+          tl.from(p.querySelector("[data-coast-edge]"), { drawSVG: "0%", duration: 1.4, ease: EASE.move }).from(
+            p.querySelector("[data-coast-img]"),
+            { autoAlpha: 0, scale: 1.12, transformOrigin: "50% 50%", duration: 1.1, ease: EASE.enter },
+            0.35,
+          );
         });
       });
+      return () => {
+        st.kill();
+        mm.revert();
+      };
     },
     { scope: root },
   );
@@ -180,9 +254,8 @@ export function YatraFlight() {
     if (el) scrollToElement(el);
   };
 
-
   return (
-    <section ref={root} id="journey" className="lp-route" data-nav="dark" data-j-station="journey" data-view={active === ALL ? "all" : "state"} aria-labelledby="lp-route-title">
+    <section ref={root} id="journey" className="lp-route x-coast" data-nav="dark" data-j-station="journey" data-view={active === ALL ? "all" : "state"} aria-labelledby="lp-route-title">
       <div className="lp-route__wrap">
         <header className="lp-route__head">
           <h2 id="lp-route-title" className="lp-h2">
@@ -193,15 +266,8 @@ export function YatraFlight() {
 
         <div className="lp-route__grid">
           <div className="lp-route__stick">
-            <div ref={mapRef} className="lp-route__map">
+            <div ref={mapRef} className="lp-route__map x-coast__map">
               <svg viewBox={VIEWBOX} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                <defs>
-                  {STATES.map((s) => (
-                    <clipPath key={s.iso} id={`lp-clip-${s.iso}`} clipPathUnits="userSpaceOnUse">
-                      <path d={s.geo.d} />
-                    </clipPath>
-                  ))}
-                </defs>
                 <g data-cam>
                   <g className="lp-map__neighbours">
                     {atlas.neighbours.map((n) => (
@@ -214,56 +280,31 @@ export function YatraFlight() {
                     ))}
                   </g>
                   <path className="lp-map__nation" d={atlas.outline} vectorEffect="non-scaling-stroke" />
-                  {STATES.map((s) => {
-                    const [x0, y0, x1, y1] = s.geo.bounds;
-                    const on = active === ALL || active === s.si;
-                    return (
-                      <g key={s.iso} className={`lp-map__focus${on ? " is-on" : ""}`}>
-                        <path className="lp-map__base" d={s.geo.d} vectorEffect="non-scaling-stroke" />
-                        {/* Only the state in hand carries its photograph, in true colour. */}
-                        {on ? (
-                          <g className="lp-map__lit" clipPath={`url(#lp-clip-${s.iso})`}>
-                            <image href={STATE_TEXTURE[s.iso]} x={x0} y={y0} width={x1 - x0} height={y1 - y0} preserveAspectRatio="xMidYMid slice" />
-                          </g>
-                        ) : null}
-                        <path className="lp-map__edge" d={s.geo.d} vectorEffect="non-scaling-stroke" />
-                      </g>
-                    );
-                  })}
-                  {HOPS.map((h) => (
-                    <path key={`c${h.k}`} className="lp-route__case" d={h.d} vectorEffect="non-scaling-stroke" />
+                  {STATES.map((s) => (
+                    <path key={s.iso} className={`x-coast__state${active === ALL || active === s.si ? " is-on" : ""}`} d={s.geo.d} vectorEffect="non-scaling-stroke" />
                   ))}
-                  {/* The route lights up to the state in hand, and stays lit behind it. */}
-                  {HOPS.map((h) => (
-                    <path key={`h${h.k}`} className={`lp-route__hop${active === ALL || (h.si === -1 ? PLACES[h.k].si < active : h.si <= active) ? " is-on" : ""}`} d={h.d} vectorEffect="non-scaling-stroke" />
+                  {/* The planned route, faint; the travelled part is drawn over it. */}
+                  <path className="x-coast__thread" d={ROUTE_D} vectorEffect="non-scaling-stroke" />
+                  <path className="x-coast__travelled" data-travelled d={ROUTE_D} />
+                  {HOPS.map((d, k) => (
+                    <path key={k} d={d} data-hop className="x-coast__measure" />
                   ))}
                 </g>
               </svg>
 
-              <div className="lp-route__overlay" aria-hidden="true">
-                {STATES.map((s) => (
-                  <div key={s.iso} data-name={s.si} className={`lp-route__state${s.iso === "IN-GA" ? " is-outside" : ""}`}>
-                    <span>{s.name}</span>
+              <div className="x-coast__overlay" aria-hidden="true">
+                {PLACES.map((pl) => (
+                  <div key={pl.name} data-pin={pl.i} className={`x-coast__pin is-${pl.side}${active === pl.si || active === ALL ? " is-shown" : ""}`}>
+                    <i />
+                    <span>{pl.name}</span>
                   </div>
                 ))}
-                {PLACES.map((pl) => {
-                  const on = active === pl.si;
-                  return (
-                    <div
-                      key={pl.name}
-                      data-pin={pl.i}
-                      className={`lp-route__pin is-${pl.side}${on ? " is-on" : ""}${hot === pl.i ? " is-hot" : ""}`}
-                      style={{ "--d": `${0.35 + pl.n * 0.08}s` } as CSSProperties}
-                    >
-                      <i>{on ? pl.n : null}</i>
-                      <span>{pl.name}</span>
-                    </div>
-                  );
-                })}
+                <div className="x-coast__head" data-head>
+                  <i />
+                </div>
               </div>
             </div>
 
-            {/* Where the reader is: the steps, each a link to its place in the column. */}
             <nav className="lp-route__steps" aria-label="The route, state by state">
               <ol>
                 {STEPS.map((t, i) => (
@@ -278,78 +319,54 @@ export function YatraFlight() {
           </div>
 
           <div className="lp-route__read">
-            {STATES.map((view) => (
-              <section key={view.iso} className="lp-route__block" data-step={view.si} aria-labelledby={`lp-route-${view.iso}`}>
-                <header className="lp-route__plate">
-                  {view.native ? (
-                    <p className="lp-route__native" lang={view.native.lang} aria-hidden="true">
-                      {view.native.text}
-                    </p>
-                  ) : null}
-                  <h3 id={`lp-route-${view.iso}`} className="lp-route__name">
-                    {view.name}
-                  </h3>
-                  <p className="lp-route__kicker">
-                    {view.indicative ? <b>Indicative stops, to be confirmed</b> : view.si === 1 ? "Proposed plan, dates tentative" : "Stops given by the GGY team"}
-                  </p>
+            {STATES.map((s) => (
+              <section key={s.iso} className="lp-route__block x-coast__block" data-step={s.si} aria-labelledby={`lp-route-${s.iso}`}>
+                <header className="x-coast__plate">
+                  <StatePrint s={s} />
+                  <div className="x-coast__names">
+                    {s.native ? (
+                      <p className="lp-route__native" lang={s.native.lang} aria-hidden="true">
+                        {s.native.text}
+                      </p>
+                    ) : null}
+                    <h3 id={`lp-route-${s.iso}`} className="lp-route__name">
+                      {s.name}
+                    </h3>
+                    {s.indicative ? <p className="x-coast__note">Indicative, to be confirmed</p> : null}
+                  </div>
                 </header>
-                <ol className="lp-route__places">
-                  {view.places.map((pl) => (
-                    <li key={pl.name} onPointerEnter={() => setHot(pl.i)} onPointerLeave={() => setHot(null)} style={{ "--k": pl.n } as CSSProperties}>
-                      <span className="lp-route__n" aria-hidden="true">
-                        {pl.n}
-                      </span>
-                      <div>
-                        <h4>{pl.name}</h4>
-                        <ul>
-                          {pl.stops.map((st) => (
-                            <li key={st.name}>
-                              {st.name}
-                              {st.note ? <small>{st.note}</small> : null}
-                              {st.night ? (
-                                <em>
-                                  <Moon aria-hidden="true" strokeWidth={1.8} />
-                                  Night stay
-                                </em>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                <ol className="x-coast__places">
+                  {s.places.map((pl) => (
+                    <li key={pl.name} data-place-row style={{ "--k": pl.i } as CSSProperties}>
+                      <h4>{pl.name}</h4>
+                      <p>
+                        {pl.stops.map((st, k) => (
+                          <span key={st.name}>
+                            {k > 0 ? <i aria-hidden="true"> · </i> : null}
+                            {st.name}
+                            {st.note ? <em> ({st.note})</em> : null}
+                          </span>
+                        ))}
+                      </p>
                     </li>
                   ))}
                 </ol>
               </section>
             ))}
 
-            <section className="lp-route__block is-all" data-step={ALL} aria-labelledby="lp-route-all">
-              <header className="lp-route__plate">
-                <p className="lp-route__native is-three" aria-hidden="true">
-                  {STATES.map((s) =>
-                    s.native ? (
-                      <span key={s.iso} lang={s.native.lang}>
-                        {s.native.text}
-                      </span>
-                    ) : null,
-                  )}
-                </p>
-                <h3 id="lp-route-all" className="lp-route__name">
-                  One coast, three states
-                </h3>
-                <p className="lp-route__kicker">1000+ km, in order of travel</p>
-              </header>
-              <ol className="lp-route__summary">
+            <section className="lp-route__block x-coast__block is-all" data-step={ALL} aria-labelledby="lp-route-all">
+              <h3 id="lp-route-all" className="lp-route__name">
+                One coast, three states
+              </h3>
+              <p className="x-coast__sum">
                 {STATES.map((s) => (
-                  <li key={s.iso} style={{ "--k": s.si + 1 } as CSSProperties}>
-                    <button type="button" onClick={() => go(s.si)}>
-                      <b>{s.name}</b>
-                      <span>{s.places.map((p) => p.name).join(" · ")}</span>
-                      {s.indicative ? <small>Indicative</small> : null}
-                    </button>
-                  </li>
+                  <button key={s.iso} type="button" onClick={() => go(s.si)}>
+                    <b>{s.name}</b>
+                    <span>{s.places.map((p) => p.name).join(" · ")}</span>
+                  </button>
                 ))}
-              </ol>
-              <a href="/admissions#connect" className="lp-route__cta">
+              </p>
+              <a href="#connect" className="lp-route__cta">
                 Ask the GGY team about the route
                 <ArrowRight aria-hidden="true" strokeWidth={1.8} />
               </a>

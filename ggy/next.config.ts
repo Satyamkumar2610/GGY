@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { OLD_PAGES } from "./lib/chapters";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -9,6 +10,10 @@ const nextConfig: NextConfig = {
     // 80 for small brochure photographs, 82 for the large editorial ones.
     qualities: [75, 80, 82],
     formats: ["image/avif", "image/webp"],
+  },
+  // The chapter pages of the multi-page build now open at their act on the one page.
+  async redirects() {
+    return Object.entries(OLD_PAGES).map(([source, id]) => ({ source, destination: `/#${id}`, permanent: false }));
   },
   async headers() {
     return [

@@ -2,23 +2,26 @@
 
 import Image from "next/image";
 import { useRef } from "react";
-import { atlas, fit, INDIA_BOX, lerpCamera, project, type Camera } from "@/lib/atlas";
+import { atlas, fit, INDIA_BOX, lerpCamera, project, stateByIso, type Camera } from "@/lib/atlas";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { ArrowDownToLine, ArrowRight } from "lucide-react";
 import { APPLY_HREF } from "@/lib/chapters";
-import { ROUTE27, ROUTE27_D } from "@/lib/route";
 import { DUR, EASE, STAGGER } from "@/lib/motion/tokens";
+import { useReel } from "./hero-reel";
 
 /**
  * What plays inside the map: the three states of the 9th edition, one after
- * another, each drifting slowly (CSS only: lp-hero__reel). Stands in for the
- * combined tourism film the brief asks for; swap in a <video> here when it exists.
+ * another, each wiped in behind a soft edge of cream mist (hero-reel.ts).
+ * Stands in for the combined tourism film the brief asks for; swap in a
+ * <video> here when it exists.
  */
 const REEL = [
-  { src: "/images/ggy27/hero/gujarat-dandi.jpg", state: "Gujarat" },
-  { src: "/images/ggy27/hero/maharashtra-gateway.jpg", state: "Maharashtra" },
-  { src: "/images/ggy27/hero/goa-bom-jesus.jpg", state: "Goa" },
+  { src: "/images/ggy27/hero/gujarat-dandi.jpg", iso: "IN-GJ", state: "Gujarat", place: "Dandi" },
+  { src: "/images/ggy27/hero/maharashtra-gateway.jpg", iso: "IN-MH", state: "Maharashtra", place: "Gateway of India, Mumbai" },
+  { src: "/images/ggy27/hero/goa-bom-jesus.jpg", iso: "IN-GA", state: "Goa", place: "Basilica of Bom Jesus, Old Goa" },
 ];
+/** The three states, outlined on the photograph; the one on show is drawn bold. */
+const HERO_STATES = REEL.map((r) => stateByIso(r.iso)!);
 
 /** The brochure, as printed for the 2025 edition. */
 const BROCHURE_HREF = "/docs/ggy-brochure.pdf";
@@ -54,6 +57,7 @@ const NAV_PROBE_Y = 34;
 export function LandingHero() {
   const root = useRef<HTMLElement>(null);
   const photo = useRef<HTMLDivElement>(null);
+  useReel(root);
 
   useGSAP(
     () => {
@@ -61,7 +65,7 @@ export function LandingHero() {
       const stage = el.querySelector<HTMLElement>("[data-stage]")!;
       const sheet = el.querySelectorAll<SVGPathElement>("[data-sheet]");
       const coast = el.querySelector<SVGPathElement>("[data-coast]")!;
-      const route = el.querySelector<SVGGElement>("[data-route]")!;
+      const route = el.querySelector<SVGGElement>("[data-states]")!;
       const lift = el.querySelectorAll<HTMLElement>("[data-lift]");
             const cue = el.querySelector<HTMLElement>("[data-cue]")!;
       const img = photo.current!;
@@ -87,9 +91,6 @@ export function LandingHero() {
         const k = (Math.hypot(W, H) / 2 / DIVE_CLEARANCE) * 1.08;
         B = { k, x: W / 2 - DIVE[0] * k, y: H / 2 - DIVE[1] * k };
         fit0 = Math.max(((INDIA_BOX[2] - INDIA_BOX[0]) * A.k) / W, ((INDIA_BOX[3] - INDIA_BOX[1]) * A.k) / H) * 1.4;
-        // The route is drawn in the sheet's own units: a 2.5px line, 4px stops.
-        route.style.setProperty("--w", (2.5 / A.k).toFixed(4));
-        route.querySelectorAll("circle").forEach((c) => c.setAttribute("r", (4.5 / A.k).toFixed(4)));
       };
 
       const render = () => {
@@ -157,8 +158,7 @@ export function LandingHero() {
           .fromTo(img, { opacity: 0 }, { opacity: 1, duration: DUR.slow }, 0)
           .fromTo(coast, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: DUR.cinema, ease: EASE.move, clearProps: "strokeDasharray,strokeDashoffset" }, 0)
           .fromTo(el.querySelectorAll("[data-intro]"), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: DUR.base, stagger: STAGGER }, 0.25)
-          .fromTo(route.querySelector("path"), { drawSVG: "0%" }, { drawSVG: "100%", duration: DUR.cinema, ease: EASE.move }, 0.9)
-          .from(route.querySelectorAll("circle"), { scale: 0, transformOrigin: "50% 50%", duration: DUR.fast, stagger: STAGGER, ease: EASE.settle }, 1.0);
+          .fromTo(route.querySelectorAll("path"), { drawSVG: "0%" }, { drawSVG: "100%", duration: DUR.cinema, ease: EASE.move, stagger: 0.18 }, 0.9);
 
         const st = ScrollTrigger.create({
           trigger: el,
@@ -206,15 +206,16 @@ export function LandingHero() {
 
   return (
     <section ref={root} id="top" className="lp-hero" aria-labelledby="lp-hero-title">
-      <div className="lp-hero__stage" data-stage data-m-loop data-nav="dark" data-nav-bare>
+      <div className="lp-hero__stage" data-stage data-m-loop data-nav="dark" data-nav-bare data-state-on={REEL[0].iso}>
         <div className="lp-hero__lens">
           <div ref={photo} className="lp-hero__photo">
             <div className="lp-hero__zoom lp-hero__reel">
               {REEL.map((r, i) => (
-                <div key={r.src} className="lp-hero__frame" style={{ "--i": i } as React.CSSProperties}>
+                <div key={r.src} className="lp-hero__frame" data-reel-frame data-iso={r.iso} data-state={r.state} data-place={r.place}>
                   <Image src={r.src} alt="" fill sizes="100vw" quality={82} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : "auto"} className="object-cover" />
                 </div>
               ))}
+              <i className="lp-hero__mist" data-reel-mist aria-hidden="true" />
             </div>
           </div>
         </div>
@@ -224,10 +225,9 @@ export function LandingHero() {
           <path data-sheet d={SHEET} fillRule="evenodd" className="lp-hero__sheet" />
 
           <path data-coast d={atlas.outline} className="lp-hero__coast" vectorEffect="non-scaling-stroke" />
-          <g data-route className="lp-hero__route">
-            <path d={ROUTE27_D} />
-            {ROUTE27.map((p) => (
-              <circle key={p.name} cx={p.pt[0]} cy={p.pt[1]} r={0} />
+          <g data-states className="lp-hero__states">
+            {HERO_STATES.map((st) => (
+              <path key={st.iso} d={st.d} data-iso={st.iso} vectorEffect="non-scaling-stroke" />
             ))}
           </g>
         </svg>
@@ -239,15 +239,28 @@ export function LandingHero() {
           <p className="lp-hero__sub">India’s oldest immersive yatra into governance and leadership.</p>
           <p data-intro className="lp-hero__meta">
             <span>9th edition</span>
-            <span>Gujarat → Maharashtra → Goa</span>
+            <span>Three states</span>
             <span>1000+ km</span>
           </p>
+          <div data-intro className="lp-reel">
+            <div className="lp-reel__thumbs" role="group" aria-label="The route, Gujarat to Maharashtra to Goa: the three states, shown in turn">
+              {REEL.map((r, i) => (
+                <button key={r.src} type="button" className="lp-reel__thumb" data-reel-go={i} aria-pressed={i === 0} aria-label={`Show ${r.state}: ${r.place}`}>
+                  <Image src={r.src} alt="" fill sizes="80px" quality={75} className="object-cover" />
+                </button>
+              ))}
+            </div>
+            <p className="lp-reel__cap" data-reel-cap aria-live="polite">
+              <b data-reel-name>{REEL[0].state}</b>
+              <span data-reel-place>{REEL[0].place}</span>
+            </p>
+          </div>
           <div data-intro className="lp-hero__go">
             <a href={APPLY_HREF} className="lp-pill lp-pill--crimson lp-hero__apply">
               Apply Now
               <ArrowRight aria-hidden="true" strokeWidth={1.8} />
             </a>
-            <a href="/journey" className="lp-hero__link">
+            <a href="#act-where" className="lp-hero__link">
               See the route
             </a>
           </div>
@@ -267,7 +280,7 @@ export function LandingHero() {
             </h2>
             <div className="lp-hero__intro">
               <p className="lp-hero__lede">
-                Good Governance Yatra (GGY) is a premier 7-day immersive travel program designed for aspiring public leaders, policymakers, changemakers, and social entrepreneurs. This unique journey offers selected delegates the opportunity to witness transformative governance projects firsthand and engage with visionary policymakers shaping India’s future.
+                Good Governance Yatra (GGY) is a premier ~10-day immersive travel program designed for aspiring public leaders, policymakers, changemakers, and social entrepreneurs. This unique journey offers selected delegates the opportunity to witness transformative governance projects firsthand and engage with visionary policymakers shaping India’s future.
               </p>
               <div className="lp-hero__actions">
                 <a href={APPLY_HREF} className="lp-pill lp-pill--crimson">

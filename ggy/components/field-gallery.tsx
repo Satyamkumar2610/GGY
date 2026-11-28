@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { photos, type PhotoKey } from "@/content/ggy";
 import { gsap, MOTION_QUERIES, ScrollTrigger, useGSAP } from "@/lib/gsap";
@@ -47,6 +47,8 @@ const HANG = [
 export function FieldGallery() {
   const [open, setOpen] = useState<number | null>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
+  /** The print the viewer was opened from: where its photograph flies from. */
+  const flyFrom = useRef<Flight | null>(null);
   const root = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -133,6 +135,9 @@ export function FieldGallery() {
                     aria-label={`Open photograph ${i + 1} of ${prints.length}: ${p.caption}`}
                     onClick={(e) => {
                       lastFocus.current = e.currentTarget;
+                      const clip = e.currentTarget.querySelector<HTMLElement>(".x-film__clip");
+                      const img = e.currentTarget.querySelector("img");
+                      flyFrom.current = clip && img ? { rect: clip.getBoundingClientRect(), src: img.currentSrc || img.src } : null;
                       setOpen(i);
                     }}
                   >
@@ -165,8 +170,10 @@ export function FieldGallery() {
       {open !== null ? (
         <Viewer
           index={open}
+          flight={flyFrom}
           onStep={(d) => setOpen((i) => (i === null ? i : (i + d + prints.length) % prints.length))}
           onClose={() => {
+            flyFrom.current = null;
             setOpen(null);
             lastFocus.current?.focus();
           }}
@@ -176,11 +183,67 @@ export function FieldGallery() {
   );
 }
 
+type Flight = { rect: DOMRect; src: string };
+
+/**
+ * The print's own photograph flies from its place on the strip to its place
+ * in the viewer (a shared-element move): a copy is laid exactly over the
+ * print, then carried to the viewer's frame on a cubic in-out while the
+ * viewer fades up behind it, its corners squaring as it lands. The copy
+ * uses the image the strip already loaded, so it is never blank; the
+ * viewer's own photograph is swapped in under it on landing.
+ */
+function fly(from: Flight, shot: HTMLElement) {
+  const to = shot.getBoundingClientRect();
+  if (!to.width || !from.rect.width) return null;
+  const ghost = document.createElement("div");
+  ghost.className = "fp-flight";
+  ghost.setAttribute("aria-hidden", "true");
+  const img = document.createElement("img");
+  img.src = from.src;
+  img.alt = "";
+  ghost.appendChild(img);
+  Object.assign(ghost.style, { left: `${from.rect.left}px`, top: `${from.rect.top}px`, width: `${from.rect.width}px`, height: `${from.rect.height}px` });
+  document.body.appendChild(ghost);
+  shot.style.visibility = "hidden";
+  const done = () => {
+    shot.style.visibility = "";
+    ghost.remove();
+  };
+  const tween = gsap.to(ghost, {
+    left: to.left,
+    top: to.top,
+    width: to.width,
+    height: to.height,
+    borderRadius: 2,
+    duration: 0.9,
+    ease: "power2.inOut",
+    onComplete: done,
+  });
+  return () => {
+    tween.kill();
+    done();
+  };
+}
+
 /** Full-screen viewer. Photographs are never shown larger than their original size. */
-function Viewer({ index, onStep, onClose }: { index: number; onStep: (d: number) => void; onClose: () => void }) {
+function Viewer({ index, flight, onStep, onClose }: { index: number; flight: { current: Flight | null }; onStep: (d: number) => void; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const p = photos[prints[index].key];
+  // The first photograph arrives by flight; later ones open out of their frame.
+  const flown = useRef(false);
+  const opened = useRef(index);
+
+  useLayoutEffect(() => {
+    // Read, not cleared: the parent clears it on close (a cleared ref would
+    // leave nothing to fly when React re-runs this effect in development).
+    const from = flight.current;
+    const shot = box.current?.querySelector<HTMLElement>("[data-shot]");
+    if (!from || !shot || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    flown.current = true;
+    return fly(from, shot) ?? undefined;
+  }, [flight]);
 
   // Fade the viewer out before it unmounts.
   const close = useCallback(() => {
@@ -227,9 +290,11 @@ function Viewer({ index, onStep, onClose }: { index: number; onStep: (d: number)
     },
     { scope: box },
   );
-  // Each photograph opens upward out of its own frame.
+  // Each photograph opens upward out of its own frame (not the first, which flew in).
   useGSAP(
     () => {
+      if (flown.current && index === opened.current) return;
+      flown.current = false;
       const mm = gsap.matchMedia();
       mm.add(MOTION_QUERIES.any, () => {
         gsap.fromTo("[data-shot]", { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: EASE.enter });

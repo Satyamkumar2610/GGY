@@ -206,12 +206,14 @@ export const VARIANTS: Record<Variant, Make> = {
         o.hold(el, gsap.from(el, { yPercent: 40, autoAlpha: 0, duration: DUR.base, ease: EASE.enter, delay: o.delay + i * STAGGER, scrollTrigger: trig(el, o) }));
         return;
       }
-      const tail = full.replace(/^[\d,]+/, "");
+      // Whatever leads the figure ("~10") and follows it ("1000+") is kept.
+      const head = full.match(/^[^\d]*/)?.[0] ?? "";
+      const tail = full.slice(head.length).replace(/^[\d,]+/, "");
       const n = { v: 0 };
-      const show = () => (el.textContent = `${Math.round(n.v)}${tail}`);
+      const show = () => (el.textContent = `${head}${Math.round(n.v)}${tail}`);
       const count = (duration: number, delay = 0) => gsap.fromTo(n, { v: 0 }, { v: to, duration, delay, ease: EASE.enter, onUpdate: show, overwrite: true });
       o.hold(el, gsap.from(el, { yPercent: 40, autoAlpha: 0, duration: DUR.base, ease: EASE.enter, delay: o.delay + i * STAGGER, scrollTrigger: trig(el, o), onStart: () => void count(DUR.cinema) }));
-      el.textContent = `0${tail}`;
+      el.textContent = `${head}0${tail}`;
       // Count again under a mouse pointer.
       const host = el.closest<HTMLElement>("[data-m-count-host]") ?? el.parentElement!;
       const again = (e: PointerEvent) => e.pointerType === "mouse" && count(DUR.base);

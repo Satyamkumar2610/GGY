@@ -4,7 +4,7 @@ import Image from "next/image";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, BookOpen, MapPin } from "lucide-react";
-import { BROCHURE, CONCEPT_NOTE, met8, roleModels } from "@/content/ggy";
+import { met8, roleModels } from "@/content/ggy";
 import { portraits, type Pic } from "@/content/ggy27";
 import { ScrollTrigger } from "@/lib/gsap";
 import { NoteRef } from "../primitives";
@@ -186,7 +186,7 @@ export function People() {
       <div className="j-wrap">
         <Head id="people-title" title="The people" em="delegates met">
           <p>
-            Leaders, officials and reformers named so far, from the {CONCEPT_NOTE} for the 8th edition and the {BROCHURE} for earlier ones. Names and titles are reproduced as printed.
+            Leaders, officials and reformers delegates have met on past editions of the Yatra.
             <NoteRef id="titles" />
           </p>
         </Head>

@@ -1,90 +1,10 @@
 /* =====================================================================
-   The site as pages: what carries the reader from one page to the next.
+   The menu: what the bar opens on small screens.
 
-   Change    ::view-transition  the page being left sinks back onto deep
-                         crimson; the next rises over it as a domed sheet.
-                         (components/site/page-transition.tsx)
    Menu      .lp-menu    small screens: grounds slide in one after another,
-                         then the panel; the pages rise into it.
+                         then the panel; the chapters rise into it.
                          (components/landing/landing-nav.tsx)
-   Index     .x-chapters the home page's five chapters, a flowing menu.
-                         (components/site/chapter-index.tsx)
-   Close     .x-next     the foot of each chapter: the next one, announced
-                         the way the curtain announces it.
-                         (components/site/next-chapter.tsx)
    ===================================================================== */
-
-/* ---- Page change ------------------------------------------------- */
-
-/* The page being left sinks back onto deep crimson; the next rises over it
-   as a sheet with a domed leading edge (components/site/page-transition.tsx).
-   The bar keeps its own layer, so it never moves with either page. */
-.lp-nav {
-  view-transition-name: site-nav;
-}
-::view-transition {
-  background: #8e1424;
-}
-::view-transition-group(root) {
-  animation: none;
-}
-::view-transition-old(root) {
-  transform-origin: 50% 0%;
-  animation: page-sink 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-/* The sheet is clipped to its dome, and the dome flattens as it lands. */
-::view-transition-new(root) {
-  animation: page-rise 0.8s cubic-bezier(0.7, 0, 0.2, 1) 0.05s both;
-}
-@keyframes page-sink {
-  to {
-    transform: translateY(-2vh) scale(0.93);
-    clip-path: inset(0 round 1.6rem);
-    filter: brightness(0.5) saturate(0.85);
-  }
-}
-@keyframes page-rise {
-  from {
-    transform: translateY(100%);
-    clip-path: inset(0 round 50% 50% 0 0 / 16vh 16vh 0 0);
-  }
-  55% {
-    clip-path: inset(0 round 50% 50% 0 0 / 9vh 9vh 0 0);
-  }
-  to {
-    transform: none;
-    clip-path: inset(0 round 50% 50% 0 0 / 0 0 0 0);
-  }
-}
-/* The bar crossfades its tone quickly, ahead of the page. */
-::view-transition-group(site-nav) {
-  animation-duration: 0.45s;
-}
-/* The nav's mark slides from one page's name to the next. */
-::view-transition-group(nav-mark) {
-  animation-duration: 0.7s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
-/* A doorway print flies into the next act's centre print. Cropped, never
-   stretched, while its shape changes. */
-::view-transition-group(chapter-print) {
-  z-index: 2;
-  animation-duration: 0.9s;
-  animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
-}
-::view-transition-old(chapter-print),
-::view-transition-new(chapter-print) {
-  height: 100%;
-  object-fit: cover;
-  overflow: clip;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-}
 
 /* ---- Menu ----------------------------------------------------------- */
 
@@ -176,176 +96,6 @@
   visibility: hidden;
 }
 
-/* ---- Index: the five chapters on the home page ---------------------- */
-
-.x-chapters {
-  padding-bottom: 0;
-}
-.x-chapters__menu {
-  height: clamp(25rem, 66svh, 40rem);
-  margin-top: clamp(2.5rem, 5vw, 4rem);
-  border-bottom: 1px solid rgb(255 238 211 / 0.24);
-}
-.x-chapters .flowing-menu__link {
-  grid-template-columns: minmax(0, 1fr) auto;
-  padding-inline: var(--edge);
-  gap: clamp(1rem, 3vw, 3rem);
-}
-/* No numbers: the acts are named at the right. */
-.x-chapters .flowing-menu__index {
-  display: none;
-}
-.x-chapters .flowing-menu__label {
-  font: 300 clamp(2rem, 46cqh, 7.5rem) / 1.05 var(--f-serif);
-  letter-spacing: -0.035em;
-}
-.x-chapters .flowing-menu__meta {
-  font: 600 0.75rem / 1 var(--f-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  opacity: 0.78;
-}
-.x-chapters .flowing-menu__arrow {
-  opacity: 0.8;
-}
-.x-chapters .flowing-menu__part-text {
-  font-family: var(--f-serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-}
-.x-chapters .flowing-menu__link:focus-visible {
-  outline-color: var(--c-paper);
-}
-
-/* ---- Close: the next chapter ---------------------------------------- */
-
-.x-next {
-  position: relative;
-  padding: clamp(5rem, 10vw, 9rem) var(--edge) clamp(2rem, 3.5vw, 3rem);
-  background: var(--c-crimson);
-  color: var(--c-paper);
-}
-.x-next__link {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "title print"
-    "go print";
-  align-items: end;
-  column-gap: clamp(2rem, 6vw, 6rem);
-}
-.x-next .x-next__title {
-  grid-area: title;
-  margin: 0;
-  padding-bottom: 0.08em;
-}
-.x-next .x-next__title-text {
-  display: block;
-  font: 300 clamp(3rem, 1rem + 7.2vw, 9.5rem) / 0.98 var(--f-serif);
-  letter-spacing: -0.035em;
-  text-align: left;
-}
-.x-next__go {
-  grid-area: go;
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  height: 3.25rem;
-  margin-top: clamp(1.5rem, 3vw, 2.5rem);
-  padding: 0 1.6rem;
-  border-radius: 999px;
-  background: var(--c-paper);
-  color: var(--c-crimson);
-  font: 500 0.95rem / 1 var(--f-sans);
-  transition: gap 0.5s var(--ease);
-}
-.x-next__go svg {
-  width: 1.1rem;
-  height: 1.1rem;
-}
-.x-next__link:hover .x-next__go {
-  gap: 1.15rem;
-}
-.x-next__print {
-  grid-area: print;
-  position: relative;
-  width: clamp(12rem, 21vw, 19rem);
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: 1.6rem;
-  background: #8e1424;
-  box-shadow: 0 30px 60px -30px rgb(50 5 12 / 0.55);
-}
-.x-next__print img {
-  transform: scale(1.04);
-  transition: transform 1.4s var(--ease);
-}
-.x-next__link:hover .x-next__print img {
-  transform: scale(1.12);
-}
-.x-next__link:focus-visible {
-  outline: 2px solid var(--c-paper);
-  outline-offset: 0.75rem;
-}
-.x-next__stops {
-  margin-top: clamp(3.5rem, 7vw, 6rem);
-  padding-top: 1.25rem;
-  border-top: 1px solid rgb(255 238 211 / 0.24);
-}
-.x-next__stops ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem clamp(1.25rem, 3vw, 3rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.x-next__stops a {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.55rem;
-  font: 500 0.9rem / 1.2 var(--f-sans);
-  opacity: 0.72;
-  transition: opacity 0.3s var(--ease);
-}
-.x-next__stops a:hover,
-.x-next__stops a[aria-current] {
-  opacity: 1;
-}
-.x-next__stops b {
-  font: italic 400 1.1rem / 1 var(--f-serif);
-}
-.x-next__stops a[aria-current] span {
-  text-decoration: underline 1px;
-  text-underline-offset: 0.35em;
-}
-@media (max-width: 47.99rem) {
-  .x-next__link {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "print"
-      "title"
-      "go";
-  }
-  .x-next__print {
-    width: 8.5rem;
-    margin-bottom: 2rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .x-next__print img,
-  .x-next__go {
-    transition: none;
-  }
-}
-@media (max-width: 40rem) {
-  .x-chapters .flowing-menu__label {
-    font-size: clamp(1.9rem, 9vw, 2.6rem);
-  }
-}
-
 /* =====================================================================
    States in their own hand, and the components made plain
    ===================================================================== */
@@ -400,12 +150,14 @@
   from {
     opacity: 0;
     transform: translateY(0.25em);
-    clip-path: inset(0 0 100% 0);
+    clip-path: inset(-40% -5% 100% -5%);
   }
+  /* Open well above and below the line box: Devanagari and Gujarati marks
+     (the anusvara in गोंय, the matras) rise above it and must not be cut. */
   to {
     opacity: 1;
     transform: none;
-    clip-path: inset(0 0 -10% 0);
+    clip-path: inset(-40% -5% -20% -5%);
   }
 }
 .lp-route__plate .lp-route__kicker {
@@ -638,4 +390,265 @@
 .lp :is(.lp-pill, .lp-route__cta, .lp-route__steps button, .x-faces__arrow, .x-year__btn, .lp-hero__link):active {
   scale: 0.97;
   transition: scale 0.12s var(--ease);
+}
+
+/* ---- Display type: one voice --------------------------------------
+   Every headline and display word is set in Garamond; Montserrat is kept
+   for labels, buttons, lists and body text (about 20px and under). Bold
+   condensed Montserrat at display sizes read as a corporate template
+   beside the Garamond titles (premium pass, 28 Nov 2026). */
+.lp :is(.lp-h2, .j-words, .x-kv__title, .j-reel__name, .x-prog__title, .x-prog__label, .x-take__tag, .x-take__name, .j-pass__route, .j-pass__mark, .x-ready__title),
+.lp .lp-chapters :is(.lp-h2, .j-words, .x-kv__title, .j-reel__name, .x-prog__title, .x-prog__label, .x-take__tag, .x-take__name, .j-pass__route, .j-pass__mark, .x-ready__title) {
+  font-family: var(--f-serif);
+  font-weight: 400;
+  font-variation-settings: normal;
+  letter-spacing: -0.015em;
+}
+/* Italics inside a Garamond headline are Garamond italics. */
+.lp :is(.lp-h2, .x-kv__title, .x-take__name) em {
+  font-style: italic;
+}
+
+/* ---- Journey: the route drawn as it is read -------------------------
+   components/landing/yatra-flight.tsx. The map is linework only: the three
+   states on the paper, the planned route as a faint thread, the travelled
+   part in crimson with a marker at its head. Each state in the column opens
+   with its photograph cut to the state's shape. */
+.x-coast .x-coast__map {
+  background: var(--c-paper);
+  outline: 0;
+  box-shadow: inset 0 0 0 1px rgb(205 31 54 / 0.18);
+  border-radius: 2px;
+}
+/* Everything off the route is a hairline on paper. */
+.x-coast .lp-map__neighbours path,
+.x-coast .lp-map__states path {
+  fill: none;
+  stroke: rgb(205 31 54 / 0.16);
+  stroke-width: 0.8;
+}
+.x-coast .lp-map__nation {
+  stroke: rgb(205 31 54 / 0.3);
+  stroke-width: 1;
+}
+.x-coast__state {
+  fill: rgb(205 31 54 / 0.025);
+  stroke: var(--c-crimson);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  transition: fill 0.8s var(--m-enter);
+}
+.x-coast__state.is-on {
+  fill: rgb(205 31 54 / 0.07);
+}
+.x-coast__thread {
+  fill: none;
+  stroke: var(--c-crimson);
+  stroke-width: 1;
+  stroke-opacity: 0.28;
+  stroke-linecap: round;
+}
+.x-coast__travelled {
+  fill: none;
+  stroke: var(--c-crimson);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 0 100000;
+}
+.x-coast__measure {
+  fill: none;
+  stroke: none;
+}
+.x-coast__overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.x-coast__overlay > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+/* A place: a small ring, filled once the route has reached it; its name in
+   Garamond italic, shown for the state being read. */
+.x-coast__pin i {
+  position: absolute;
+  left: -4.5px;
+  top: -4.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c-paper);
+  box-shadow: inset 0 0 0 1.5px var(--c-crimson);
+  transition: background-color 0.4s var(--m-enter), scale 0.4s var(--m-enter);
+}
+.x-coast__pin.is-reached i {
+  background: var(--c-crimson);
+  scale: 1.15;
+}
+.x-coast__pin span {
+  position: absolute;
+  top: -0.7em;
+  left: 0.75rem;
+  white-space: nowrap;
+  font: italic 400 clamp(0.95rem, 1.1vw, 1.1rem) / 1.3 var(--f-serif);
+  color: var(--c-crimson);
+  opacity: 0;
+  translate: -0.3rem 0;
+  transition: opacity 0.5s var(--m-enter), translate 0.5s var(--m-enter);
+}
+.x-coast__pin.is-left span {
+  left: auto;
+  right: 0.75rem;
+  translate: 0.3rem 0;
+}
+.x-coast__pin.is-shown span {
+  opacity: 1;
+  translate: 0 0;
+}
+.lp-route[data-view="all"] .x-coast__pin span {
+  font-size: 0.875rem;
+}
+/* The traveller: a crimson dot with a slow ring, at the head of the line. */
+.x-coast__head i {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c-crimson);
+  box-shadow: 0 0 0 3px var(--c-paper);
+}
+.x-coast__head i::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  border: 1px solid var(--c-crimson);
+  animation: x-coast-ring 2.4s var(--m-enter) infinite;
+}
+@keyframes x-coast-ring {
+  from {
+    scale: 0.4;
+    opacity: 0.9;
+  }
+  to {
+    scale: 1.6;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .x-coast__head i::after {
+    animation: none;
+  }
+}
+
+/* The reading column. */
+.x-coast__block {
+  display: grid;
+  align-content: start;
+  gap: clamp(1.5rem, 3vw, 2.25rem);
+}
+.x-coast__plate {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(1rem, 2.5vw, 2rem);
+}
+.x-coast__print {
+  display: block;
+  width: auto;
+  height: clamp(9rem, 16vw, 13rem);
+  max-width: 13rem;
+  overflow: visible;
+}
+.x-coast__print-edge {
+  fill: none;
+  stroke: var(--c-crimson);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.x-coast__names {
+  display: grid;
+  gap: 0.15rem;
+}
+.x-coast .lp-route__native {
+  font-size: clamp(2.6rem, 1.6rem + 2.4vw, 4rem);
+}
+.x-coast .lp-route__name {
+  margin: 0;
+}
+.x-coast__note {
+  margin: 0.35rem 0 0;
+  font: italic 400 1rem / 1.3 var(--f-serif);
+  color: #8e1424;
+}
+.x-coast__places {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.x-coast__places li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem 0 1.1rem;
+  border-top: 1px solid rgb(205 31 54 / 0.18);
+}
+.x-coast__places h4 {
+  margin: 0;
+  font: 400 clamp(1.45rem, 1.1rem + 0.8vw, 1.8rem) / 1.1 var(--f-serif);
+  color: var(--c-crimson);
+}
+.x-coast__places p {
+  margin: 0;
+  font: 400 0.975rem / 1.6 var(--f-sans);
+  color: #5c0d18;
+  text-wrap: pretty;
+}
+.x-coast__places p i {
+  font-style: normal;
+  color: var(--c-crimson);
+}
+.x-coast__places em {
+  font: italic 400 1.02rem / 1 var(--f-serif);
+  color: #8e1424;
+}
+/* The closing summary: each state a row, its places on one line. */
+.x-coast__sum {
+  display: grid;
+  margin: 0;
+}
+.x-coast__sum button {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.9rem 0;
+  border: 0;
+  border-top: 1px solid rgb(205 31 54 / 0.18);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: var(--c-crimson);
+}
+.x-coast__sum b {
+  font: 400 1.5rem / 1.1 var(--f-serif);
+  transition: translate 0.45s var(--m-enter);
+}
+.x-coast__sum span {
+  font: 400 0.95rem / 1.5 var(--f-sans);
+  color: #5c0d18;
+}
+.x-coast__sum button:hover b {
+  translate: 0.35rem 0;
+}
+@media (max-width: 40rem) {
+  .x-coast__plate {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+  .x-coast__print {
+    height: 8rem;
+  }
 }

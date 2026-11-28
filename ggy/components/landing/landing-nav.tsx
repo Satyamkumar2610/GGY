@@ -1,10 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { APPLY_HREF, CHAPTERS, chapterOf } from "@/lib/chapters";
-import { gsap } from "@/lib/gsap";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { APPLY_HREF, CHAPTERS } from "@/lib/chapters";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { EASE } from "@/lib/motion/tokens";
 import { lenis } from "@/lib/scroll";
 import { LEAVE } from "@/lib/page-events";
@@ -27,18 +25,65 @@ function toneOf(start: Element): "dark" | "light" {
 
 /**
  * Floating nav: the Rashtram School of Public Leadership logo on the left,
- * the pages of the site in the centre (the one being read is marked), "Apply Now" on the right. Its tone follows whatever sits under it: any element with
+ * the chapters of the page in the centre (the one being read is marked, and the mark glides as the page scrolls), "Apply Now" on the right. Its tone follows whatever sits under it: any element with
  * data-nav="dark" (crimson text, for paper grounds) or data-nav="light"
  * (cream text, for photographs and crimson grounds).
  */
 export function LandingNav() {
   const ref = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  const links = useRef<HTMLElement>(null);
+  const mark = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
-  // The page being read is the one marked: the nav names pages, not sections.
-  const current = chapterOf(usePathname() ?? "/").href;
+  // The chapter being read is the one marked (scroll-spy, below).
+  const [current, setCurrent] = useState<string>(CHAPTERS[0].href);
 
-  // A page change closes the menu (the curtain asks, as it rises).
+  // Scroll-spy. Where each chapter opens is measured only when the page
+  // lays itself out (ScrollTrigger's refresh, a resize); on scroll the
+  // position is compared against those numbers: no layout read per frame.
+  // A chapter is "being read" once its opening passes 40% down the window.
+  useEffect(() => {
+    let tops: number[] = [];
+    let raf = 0;
+    const spy = () => {
+      raf = 0;
+      const y = window.scrollY + window.innerHeight * 0.4;
+      let i = 0;
+      tops.forEach((t, k) => t <= y && (i = k));
+      setCurrent(CHAPTERS[i].href);
+    };
+    const measure = () => {
+      tops = CHAPTERS.map((c) => {
+        const el = document.getElementById(c.href.slice(1));
+        return el ? el.getBoundingClientRect().top + window.scrollY : Infinity;
+      });
+      spy();
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(spy);
+    };
+    measure();
+    ScrollTrigger.addEventListener("refresh", measure);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      ScrollTrigger.removeEventListener("refresh", measure);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  // One mark, under the chapter being read: it glides from name to name.
+  // Measured only when the chapter changes.
+  useLayoutEffect(() => {
+    const bar = links.current;
+    const m = mark.current;
+    const a = bar?.querySelector<HTMLElement>(`[href="${current}"]`);
+    if (!bar || !m || !a) return;
+    m.style.transform = `translateX(${a.offsetLeft}px)`;
+    m.style.width = `${a.offsetWidth}px`;
+  }, [current]);
+
+  // Following a link closes the menu (the anchor glide asks).
   useEffect(() => {
     const close = () => setOpen(false);
     window.addEventListener(LEAVE, close);
@@ -74,11 +119,6 @@ export function LandingNav() {
       tl.kill();
     };
   }, [open]);
-
-  // Re-read the ground under the bar whenever a new page is shown.
-  useEffect(() => {
-    window.dispatchEvent(new Event("lp:tone"));
-  }, [current]);
 
   useEffect(() => {
     const nav = ref.current;
@@ -160,21 +200,19 @@ export function LandingNav() {
 
   return (
     <header ref={ref} className="lp-nav" data-site-header data-tone="dark" data-open={open || undefined}>
-      <Link href="/" className="lp-nav__brand" aria-label="Rashtram School of Public Leadership, Rishihood University: the Yatra’s home page">
+      <a href="#top" className="lp-nav__brand" aria-label="Rashtram School of Public Leadership, Rishihood University: the Yatra’s home page">
         {/* eslint-disable-next-line @next/next/no-img-element -- two pre-sized logo variants swapped by tone */}
         <img src="/images/ggy27/brand/rashtram-color.png" alt="" width={900} height={271} className="lp-nav__logo lp-nav__logo--dark" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/images/ggy27/brand/rashtram-white.png" alt="" width={900} height={271} className="lp-nav__logo lp-nav__logo--light" />
-      </Link>
-      <nav className="lp-nav__links" aria-label="Pages">
+      </a>
+      <nav ref={links} className="lp-nav__links" aria-label="Chapters">
         {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} className="lp-nav__link" aria-current={l.href === current ? "page" : undefined}>
+          <a key={l.href} href={l.href} className="lp-nav__link" aria-current={l.href === current ? "location" : undefined}>
             {l.label}
-            {/* One mark, on the page being read: it slides to the next page's
-                name as the page changes (app/site.css, "Page change"). */}
-            {l.href === current ? <i className="lp-nav__mark" aria-hidden="true" /> : null}
-          </Link>
+          </a>
         ))}
+        <i ref={mark} className="lp-nav__mark" aria-hidden="true" />
       </nav>
       <div className="lp-nav__end">
         <a href={APPLY_HREF} className="lp-pill lp-pill--apply">
@@ -199,10 +237,9 @@ export function LandingNav() {
           <ol className="lp-menu__list">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} aria-current={l.href === current ? "page" : undefined}>
-                  <small>{l.n ? `Act ${l.n}` : "Home"}</small>
+                <a href={l.href} aria-current={l.href === current ? "location" : undefined}>
                   <span data-sm-item>{l.label}</span>
-                </Link>
+                </a>
               </li>
             ))}
           </ol>

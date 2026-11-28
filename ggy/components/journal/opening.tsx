@@ -2,16 +2,19 @@ import { atlas } from "@/lib/atlas";
 import { about, BROCHURE } from "@/content/ggy";
 import { NoteRef } from "../primitives";
 import { Head, Title } from "./head";
+import { BandWords } from "./band-words";
 import { FieldCompare } from "./field-compare";
 import { IdeaPanels } from "./idea-panels";
 
-// The Yatra at a glance, as given in the GGY'27 brief.
+// The Yatra at a glance, as given in the GGY'27 brief. The brief's fifth
+// figure ("1 Unforgettable Experience") was left out in the premium pass of
+// 28 Nov 2026: a count of one reads as filler beside real figures.
+// Days: about ten, as the team now gives it (28 Nov 2026); the brief's
+// "40 Handpicked Delegates" was taken out at the same time.
 const STATS = [
-  { value: "1", label: "Unforgettable Experience" },
-  { value: "7", label: "Immersive Days" },
+  { value: "~10", label: "Immersive Days" },
   { value: "1000+", label: "Kms of Exploration" },
   { value: "3", label: "States" },
-  { value: "40", label: "Handpicked Delegates" },
 ];
 
 /* What each cover word stands for, in lines the brochure itself prints. */
@@ -24,7 +27,7 @@ const WORD_LINES: Record<string, string> = {
 
 /**
  * Departure: the red band after the opening. The states of India draw
- * themselves in beside the claim; the Yatra in five figures; and the four
+ * themselves in beside the claim; the Yatra in three figures; and the four
  * words from the brochure cover open across the full width of the page.
  */
 export function Departure() {
@@ -61,13 +64,7 @@ export function Departure() {
           ))}
         </dl>
       </div>
-      <p className="j-wrap j-words" data-words aria-label={`The four words on the brochure cover: ${about.tagline.join(", ")}`}>
-        {about.tagline.map((w) => (
-          <span key={w} aria-hidden="true" data-tip={WORD_LINES[w]}>
-            {w}
-          </span>
-        ))}
-      </p>
+      <BandWords label={`The four words on the brochure cover: ${about.tagline.join(", ")}`} words={about.tagline.map((w) => ({ word: w, line: WORD_LINES[w] }))} />
     </section>
   );
 }
