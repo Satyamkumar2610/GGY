@@ -1,0 +1,24 @@
+card_id: short_term_reversal
+title: Short-term reversal from liquidity provision
+mechanism: >-
+  Over horizons of days to a week, extreme returns partly reflect temporary price pressure from
+  liquidity demand rather than news. Market makers and contrarian traders who absorb that demand
+  are compensated as prices revert. The signal is fast, so it needs turnover control (decay or
+  smoothing) to survive costs, and it is cleaner when measured against industry peers.
+expected_sign: "-"
+horizon: days
+family: liquidity_provision
+data_categories: [pv]
+literature_refs:
+  - "Jegadeesh (1990), Evidence of predictable behavior of security returns, Journal of Finance 45(3)"
+  - "Lehmann (1990), Fads, martingales, and market efficiency, QJE 105(1)"
+  - "Nagel (2012), Evaporating liquidity, RFS 25(7)"
+origin: human
+adopted_by: null
+templates:
+  - expr: "rank(-ts_sum({F1}, {W}))"
+    holes:
+      F1: {category: pv, name_regex: "^returns$"}
+      W: {windows: [5, 20]}
+    neutralization: [INDUSTRY, SUBINDUSTRY]
+    decay: [4, 8]

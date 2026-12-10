@@ -1,0 +1,26 @@
+card_id: news_sentiment_drift
+title: Short-horizon drift after news tone
+mechanism: >-
+  Investors have limited attention, so the tone of firm-specific news is not fully priced on the
+  day it is published. Positive tone predicts small positive abnormal returns over the next days.
+  Coverage is partial, the signal decays quickly and turnover is high, so the alpha needs
+  smoothing and subindustry-relative comparison; vector news fields must be reduced first.
+expected_sign: "+"
+horizon: days
+family: news_attention
+data_categories: [news]
+literature_refs:
+  - "Tetlock (2007), Giving content to investor sentiment, Journal of Finance 62(3) [background knowledge; not verified in the research notes]"
+origin: human
+adopted_by: null
+templates:
+  - expr: "rank(ts_mean({F1}, {W}))"
+    holes:
+      F1: {category: news, name_regex: "sentiment"}
+      W: {windows: [5, 20]}
+    decay: [2, 4]
+  - expr: "rank(ts_mean(vec_avg({F1}), {W}))"
+    holes:
+      F1: {category: news, name_regex: "vec"}
+      W: {windows: [5, 20]}
+    decay: [2, 4]

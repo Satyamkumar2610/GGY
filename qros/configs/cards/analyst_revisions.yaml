@@ -1,0 +1,26 @@
+card_id: analyst_revisions
+title: Analyst earnings-estimate revision drift
+mechanism: >-
+  Analysts revise earnings forecasts gradually and herd toward consensus, so the information in
+  an upward (downward) revision is incorporated into prices with a delay. Stocks with recent
+  positive revisions continue to outperform peers over the following weeks to months. Revisions
+  are best compared within an industry because forecast dispersion and coverage differ by sector.
+expected_sign: "+"
+horizon: months
+family: earnings_information
+data_categories: [analyst]
+literature_refs:
+  - "Chan, Jegadeesh & Lakonishok (1996), Momentum strategies, Journal of Finance 51(5)"
+  - "Stickel (1991), Common stock returns surrounding earnings forecast revisions, The Accounting Review 66(2)"
+origin: human
+adopted_by: null
+templates:
+  - expr: "rank({F1})"
+    holes:
+      F1: {category: analyst, name_regex: "rev"}
+    decay: [0, 4]
+  - expr: "group_rank(ts_mean({F1}, {W}), {G})"
+    holes:
+      F1: {category: analyst, name_regex: "rev"}
+      W: {windows: [20, 60]}
+      G: {groups: [industry]}

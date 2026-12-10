@@ -1,0 +1,94 @@
+# Curated operator signatures for the typed IR.
+#
+# EVIDENCE: names/arity follow the BRAIN operator documentation as mirrored by third parties
+# (research notes: brain_platform.md, label [A]/[C]). Exact availability depends on YOUR
+# account level (Gold consultants reportedly see ~45% of operators [A]).
+# => At runtime the live catalog (GET /operators) is intersected with this file:
+#    an operator present here but absent from your account is rejected before simulation.
+#    An operator present on your account but absent here is ignored until someone adds a
+#    signature (fail closed). `qros catalog diff` should report both lists (TODO, phase 2).
+#
+# Arg kinds:
+#   matrix  - per-(day, stock) numeric value; numeric literals broadcast
+#   vector  - vector data field (must go through a vec_* operator first)
+#   group   - group field (market/sector/industry/subindustry/...) or a group-producing op
+#   window  - positive integer literal (lookback days). Never an expression.
+#   scalar  - numeric literal
+#
+# Flags: commutative (canonicalizer sorts args), variadic (n >= len(args)),
+#        idempotent (f(f(x)) == f(x)), rank_invariant (rank(f(x)) == rank(x) for monotone f)
+
+arithmetic:
+  add:          {args: [matrix, matrix], variadic: true, commutative: true}
+  subtract:     {args: [matrix, matrix]}
+  multiply:     {args: [matrix, matrix], variadic: true, commutative: true}
+  divide:       {args: [matrix, matrix]}
+  reverse:      {args: [matrix]}
+  abs:          {args: [matrix], idempotent: true}
+  sign:         {args: [matrix], idempotent: true}
+  log:          {args: [matrix]}
+  sqrt:         {args: [matrix]}
+  power:        {args: [matrix, scalar]}
+  signed_power: {args: [matrix, scalar]}
+  max:          {args: [matrix, matrix], variadic: true, commutative: true}
+  min:          {args: [matrix, matrix], variadic: true, commutative: true}
+  inverse:      {args: [matrix]}
+
+logical:
+  less:          {args: [matrix, matrix]}
+  greater:       {args: [matrix, matrix]}
+  less_equal:    {args: [matrix, matrix]}
+  greater_equal: {args: [matrix, matrix]}
+  equal:         {args: [matrix, matrix], commutative: true}
+  not_equal:     {args: [matrix, matrix], commutative: true}
+  and:           {args: [matrix, matrix], commutative: true}
+  or:            {args: [matrix, matrix], commutative: true}
+  not:           {args: [matrix]}
+  if_else:       {args: [matrix, matrix, matrix]}
+  is_nan:        {args: [matrix]}
+
+time_series:
+  ts_mean:         {args: [matrix, window]}
+  ts_sum:          {args: [matrix, window]}
+  ts_std_dev:      {args: [matrix, window]}
+  ts_delta:        {args: [matrix, window]}
+  ts_delay:        {args: [matrix, window]}
+  ts_rank:         {args: [matrix, window]}
+  ts_zscore:       {args: [matrix, window]}
+  ts_decay_linear: {args: [matrix, window]}
+  ts_corr:         {args: [matrix, matrix, window]}
+  ts_covariance:   {args: [matrix, matrix, window]}
+  ts_regression:   {args: [matrix, matrix, window]}
+  ts_backfill:     {args: [matrix, window]}
+  ts_av_diff:      {args: [matrix, window]}
+  ts_scale:        {args: [matrix, window]}
+  ts_arg_max:      {args: [matrix, window]}
+  ts_arg_min:      {args: [matrix, window]}
+  hump:            {args: [matrix], kwargs: {hump: scalar}}
+  trade_when:      {args: [matrix, matrix, matrix]}
+
+cross_sectional:
+  rank:      {args: [matrix], kwargs: {rate: scalar}, idempotent: true}
+  zscore:    {args: [matrix], idempotent: true, rank_invariant: true}
+  scale:     {args: [matrix], kwargs: {scale: scalar, longscale: scalar, shortscale: scalar}, rank_invariant: true}
+  normalize: {args: [matrix], kwargs: {useStd: scalar, limit: scalar}}
+  winsorize: {args: [matrix], kwargs: {std: scalar}}
+  quantile:  {args: [matrix], kwargs: {driver: scalar, sigma: scalar}}
+
+group:
+  group_neutralize: {args: [matrix, group]}
+  group_rank:       {args: [matrix, group]}
+  group_zscore:     {args: [matrix, group]}
+  group_mean:       {args: [matrix, matrix, group]}
+  group_scale:      {args: [matrix, group]}
+  group_backfill:   {args: [matrix, group, window]}
+  # TODO: bucket(x, range="0.1,1,0.1") returns a group but needs string literals in the
+  # tokenizer; add both together.
+
+vector:
+  vec_avg:   {args: [vector]}
+  vec_sum:   {args: [vector]}
+  vec_max:   {args: [vector]}
+  vec_min:   {args: [vector]}
+  vec_count: {args: [vector]}
+  vec_stddev: {args: [vector]}

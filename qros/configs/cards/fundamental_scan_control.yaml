@@ -1,0 +1,28 @@
+card_id: fundamental_scan_control
+title: "CONTROL: generic transforms over every fundamental field"
+mechanism: >-
+  This card has NO economic mechanism on purpose. It reproduces the common community practice of
+  sweeping generic operators over many fields ("first/second-order template mining"). It exists
+  to calibrate the statistical gate: almost everything it finds should be rejected once the
+  trial count is deflated. Adopt it only for benchmarking; never submit what it produces.
+expected_sign: "+"
+horizon: quarters
+family: control_scan
+data_categories: [fundamental]
+literature_refs:
+  - "Harvey, Liu & Zhu (2016), ...and the cross-section of expected returns, RFS 29(1)"
+  - "Bailey & Lopez de Prado (2014), The deflated Sharpe ratio, JPM 40(5)"
+origin: human
+adopted_by: null
+# name_regex "noise" targets FakeBrain's planted noise fields. On a live catalog use ".*" (and keep it un-adopted
+# except for benchmarking): it is the multiple-testing control, not a research idea.
+templates:
+  - expr: "group_rank(ts_delta({F1}, {W}), {G})"
+    holes:
+      F1: {category: fundamental, name_regex: "noise"}
+      W: {windows: [60, 120, 252]}
+      G: {groups: [industry, subindustry]}
+  - expr: "rank(ts_rank({F1}, {W}))"
+    holes:
+      F1: {category: fundamental, name_regex: "noise"}
+      W: {windows: [60, 120, 252]}

@@ -1,0 +1,30 @@
+card_id: gross_profitability
+title: Gross profitability premium
+mechanism: >-
+  Firms that earn more gross profit per unit of assets are more productive, yet markets
+  under-price persistent profitability because it is slow-moving and dominated in headlines by
+  noisier earnings. Gross profit is cleaner than net income (fewer accounting choices). The
+  effect is cross-sectional and industry-relative: compare a firm with its peers, since asset
+  intensity differs structurally across industries.
+expected_sign: "+"
+horizon: quarters
+family: quality
+data_categories: [fundamental]
+literature_refs:
+  - "Novy-Marx (2013), The other side of value: The gross profitability premium, JFE 108(1)"
+  - "Fama & French (2015), A five-factor asset pricing model, JFE 116(1) (RMW)"
+origin: human
+adopted_by: null
+templates:
+  - expr: "rank({F1} / {F2})"
+    holes:
+      F1: {category: fundamental, name_regex: "gross|profit"}
+      F2: {category: fundamental, name_regex: "asset"}
+    decay: [0, 4]
+  - expr: "group_rank(ts_mean({F1} / {F2}, {W}), {G})"
+    holes:
+      F1: {category: fundamental, name_regex: "gross|profit"}
+      F2: {category: fundamental, name_regex: "asset"}
+      W: {windows: [60, 120, 252]}
+      G: {groups: [industry, subindustry]}
+    decay: [0]

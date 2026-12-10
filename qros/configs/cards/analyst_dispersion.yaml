@@ -1,0 +1,21 @@
+card_id: analyst_dispersion
+title: Analyst forecast dispersion (differences of opinion)
+mechanism: >-
+  When analysts disagree strongly, short-sale constraints mean prices reflect the most optimistic
+  investors, so high-dispersion stocks are overpriced and subsequently underperform. The effect
+  should be strongest among stocks that are hard to short; it is a negative-sign signal measured
+  relative to industry peers.
+expected_sign: "-"
+horizon: months
+family: disagreement
+data_categories: [analyst]
+literature_refs:
+  - "Diether, Malloy & Scherbina (2002), Differences of opinion and the cross section of stock returns, Journal of Finance 57(5)"
+origin: human
+adopted_by: null
+templates:
+  - expr: "group_rank(-{F1}, {G})"
+    holes:
+      F1: {category: analyst, name_regex: "disp"}
+      G: {groups: [industry]}
+    decay: [0, 4]

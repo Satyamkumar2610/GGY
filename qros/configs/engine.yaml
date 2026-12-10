@@ -1,0 +1,84 @@
+# qros engine configuration. Evidence labels: [A] documented by WorldQuant (via mirrored docs,
+# June 2026), [B] observed by users, [C] community assumption, [D] unverified / design choice.
+# Unlabelled numbers are DESIGN CHOICES of this engine - tune them with the benchmark (docs/BENCHMARK.md),
+# never by looking at lock-box results.
+
+platform:
+  backend: fake                     # fake | live
+  base_url: "https://api.worldquantbrain.com"   # [A]
+  slots_initial: 2                  # concurrency is adaptive (AIMD); reports range 2-10 [B/D]
+  slots_max: 8                      # consultants: up to 8 multi-sims [A]
+  daily_sim_cap: 600                # self-imposed "low intensity" cap [C]; platform quota is higher [B]
+  poll_floor_s: 0.0                 # live: set >= 5
+  poll_cap_s: 120
+
+autonomy:
+  level: L1_HUMAN_SOURCED           # L0_ASSIST | L1_HUMAN_SOURCED | L2_LLM_ASSISTED | L3_SANDBOX
+  l3_unlock_attestation: null       # reference to WRITTEN WorldQuant confirmation; required for L3
+  # submission is human-only at every level and is not configurable
+
+brain_checks:                       # user-level D1 limits [A]; consultants: sharpe 1.58 (D1) [A].
+  sharpe_min: 1.25                  # LIVE: the engine uses the limits returned by /alphas/{id}/check
+  fitness_min: 1.0
+  turnover_min: 0.01
+  turnover_max: 0.70
+  max_weight: 0.10
+  self_corr_max: 0.70               # [A] unless Sharpe >= 1.10x the correlated alpha
+  self_corr_sharpe_uplift: 1.10
+
+search:
+  window_grid: [5, 20, 60, 120, 252]      # "restrict parameter search to simple & reasonable ones" [A]
+  decay_grid: [0, 2, 4, 8, 15]
+  truncation_default: 0.08                # recommended 0.05-0.10 [A]
+  neutralization_by_category:             # official recommendations [A]
+    fundamental: [INDUSTRY, SUBINDUSTRY]
+    analyst: [INDUSTRY]
+    earnings: [INDUSTRY]
+    shortinterest: [INDUSTRY]
+    news: [SUBINDUSTRY]
+    sentiment: [INDUSTRY, SUBINDUSTRY]
+    option: [MARKET, SECTOR]
+    pv: [MARKET, SECTOR, INDUSTRY]
+    model: [INDUSTRY]
+    macro: [MARKET, SECTOR, INDUSTRY]
+  max_fields_per_hole: 3
+  max_candidates_per_template: 24
+  max_distinct_fields: 4
+  max_ops: 10
+  max_depth: 8
+
+allocation:
+  algorithm: top_two_thompson
+  discount_gamma: 0.98
+  explore_eps: 0.10
+  top_two_beta: 0.5
+  kappa: 2.0                        # strength of shrinkage toward the card-level mean
+  prior_mean: 0.15
+
+gates:
+  dsr_variance: "null"            # "null" (Var[SR]=1/T) | "empirical" (cross-trial; stricter). See evaluate/stats.py
+  search:
+    dsr_min: 0.50                   # cheap screen while searching
+  validation:
+    dsr_min: 0.95
+    pbo_max: 0.30                   # only when the family has >= pbo_min_variants
+    pbo_min_variants: 4
+    p_oos_loss_max: 0.20            # P[CSCV out-of-sample Sharpe of the in-sample best <= 0]
+    watchlist_dsr_min: 0.80         # failed ONLY on DSR and DSR >= this -> watchlist (shown, never submitted)
+    plateau_ratio: 0.70             # window-neighbour Sharpe / candidate Sharpe
+    positive_years_min: 0.60
+    max_year_pnl_share: 0.50
+    pool_corr_max: 0.70             # vs finalists already accepted by this engine
+  holdout:
+    test_sharpe_min: 0.0            # lock-box: sealed test segment must not lose
+    alpha_investing_wealth: 0.05
+    alpha_investing_payout: 0.05
+
+stopping:
+  family_trials_max: 40
+  family_stall_results: 10          # stop a family after N results without a better search score
+  lineage_depth_max: 4
+  weak_signal_abs_sharpe: 0.5       # |IS Sharpe| below this: the hypothesis is not repairable
+
+storage:
+  db: "qros.db"
